@@ -77,3 +77,12 @@ blockquote.reply { margin: 4px 0 0; padding: 6px 10px; border-left: 3px solid va
 .alert-error { margin: 0 0 4px; padding: 6px 10px; border-radius: 5px; background: #b42318; color: #fff; font-weight: 600; }
 .alerts.stale .alert-list { opacity: .6; }
 .ack-due { color: #b42318; }
+ul.links { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
+.link { padding: 6px 10px; border-radius: 5px; }
+.link-same { border: 2px solid #475467; }
+.link-uncertain { border: 2px dashed #b54708; background: #fffaeb; }
+.link-separate { border: 1px solid var(--line); color: var(--muted); }
+.link-kind { font-weight: 600; margin-right: 4px; }
+.link-same .link-kind::before { content: "● "; }
+.link-uncertain .link-kind::before { content: "? "; }
+tr.this td { font-weight: 600; }

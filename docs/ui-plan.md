@@ -306,6 +306,6 @@ The README and the evaluation are separate tasks, outside this workflow.
 | U1 | `ui/u1-queue` | `master` | merged (7e884ca) | [#4](https://github.com/raunjon/cityflow-product-eng-project/pull/4) |
 | U2 | `ui/u2-ticket` | `master` | merged (96b76df) | [#5](https://github.com/raunjon/cityflow-product-eng-project/pull/5) |
 | U3 | `ui/u3-p1-alerts` | `master` | merged (2725e48) | [#6](https://github.com/raunjon/cityflow-product-eng-project/pull/6) |
-| U4 | `ui/u4-related` | `master` | not started | |
+| U4 | `ui/u4-related` | `master` | in review | [#7](https://github.com/raunjon/cityflow-product-eng-project/pull/7) |
 | U5 | `ui/u5-refunds` | `master` | not started | |
 | U6 | `ui/u6-overrides-audit` | `master` | not started | |

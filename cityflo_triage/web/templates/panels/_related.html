@@ -1,0 +1,21 @@
+{% set r = view %}
+{% if r.earlier_contact_none_found %}<p class="warn">References earlier contact: <strong>none found</strong>. The rider refers to an earlier contact, but no earlier ticket from this rider or booking is in the data.</p>{% endif %}
+{% if r.members %}
+<h3>Incident {{ r.incident_id }} · incident priority <span class="prio-text prio-{{ r.incident_priority|lower }}">{{ r.incident_priority }}</span></h3>
+<p class="meta">An incident's priority is the highest of its tickets and never drops automatically. Each ticket keeps its own assessment.</p>
+<table class="facts"><thead><tr><th>Ticket</th><th>Sent</th><th>Own priority</th><th>Now</th><th>Status</th></tr></thead><tbody>
+{% for m in r.members %}<tr{% if m.this %} class="this"{% endif %}><td>{% if m.this %}{{ m.ticket_id }} (this ticket){% else %}<a href="/tickets/{{ m.ticket_id }}">{{ m.ticket_id }}</a>{% endif %}</td><td><time>{{ m.created }}</time></td><td>{{ m.own_priority }}</td><td>{{ m.current_priority }}</td><td>{{ m.status }}</td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+{% macro link(l, kind) -%}
+<li class="link link-{{ kind }}">
+  <span class="link-kind">{{ "Same incident" if kind == "same" else ("Possible link — uncertain, kept separate" if kind == "uncertain" else "Judged separate") }}</span>
+  <a href="/tickets/{{ l.other }}">{{ l.other }}</a> ({{ l.other_is }}; same {{ l.matched_on }}{% if l.window_extended %}; received {{ l.hours_apart }} h apart, beyond the 72 h window, because the later ticket refers to earlier contact or an ongoing problem{% endif %})
+  <div class="meta">{{ l.basis }}{% if l.judged_by %} · judged by {{ l.judged_by }}{% endif %}</div>
+  {% if l.quote_this %}<div>This ticket: <q class="rider-text">{{ l.quote_this }}</q></div>{% endif %}
+  {% if l.quote_other %}<div>{{ l.other }}: <q class="rider-text">{{ l.quote_other }}</q></div>{% endif %}
+</li>
+{%- endmacro %}
+{% if r.same or r.uncertain %}<ul class="links">{% for l in r.same %}{{ link(l, "same") }}{% endfor %}{% for l in r.uncertain %}{{ link(l, "uncertain") }}{% endfor %}</ul>{% endif %}
+{% if r.separate %}<details><summary>Checked and judged separate ({{ r.separate|length }})</summary><ul class="links">{% for l in r.separate %}{{ link(l, "separate") }}{% endfor %}</ul></details>{% endif %}
+{% if not r.members and not r.same and not r.uncertain and not r.separate and not r.earlier_contact_none_found %}<p class="muted">No related tickets from this rider or booking.</p>{% endif %}

@@ -28,7 +28,7 @@
 {# Panels in a fixed order, safety before money (ui-plan §2.2). Later tasks fill these slots. #}
 <section class="panel" data-slot="message"><h2>Rider message</h2>{% with view=views.message %}{% include "panels/_message.html" %}{% endwith %}</section>
 <section class="panel" data-slot="assessment"><h2>Assessment</h2>{% with view=views.assessment %}{% include "panels/_assessment.html" %}{% endwith %}</section>
-<section class="panel" data-slot="related"><h2>Related tickets and incident</h2><p class="muted">Shown in U4.</p></section>
+<section class="panel" data-slot="related"><h2>Related tickets and incident</h2>{% with view=views.related %}{% include "panels/_related.html" %}{% endwith %}</section>
 <section class="panel" data-slot="automation"><h2>Automation</h2>{% with view=views.automation %}{% include "panels/_automation.html" %}{% endwith %}</section>
 <section class="panel" data-slot="refund"><h2>Refund</h2><p class="muted">Shown in U5.</p></section>
 <section class="panel" data-slot="trip"><h2>Trip context</h2>{% with view=views.trip %}{% include "panels/_trip.html" %}{% endwith %}</section>
