@@ -21,7 +21,9 @@ from fastapi.templating import Jinja2Templates
 
 from ..audit import AuditError
 from ..workspace import Workspace
+from ..refunds.reconcile import scanner_overlaps
 from . import queue
+from .panels import PANELS, PanelContext
 
 HERE = Path(__file__).parent
 COOKIE = "agent"
@@ -70,6 +72,11 @@ def create_app(ws: Workspace) -> FastAPI:
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     templates = Jinja2Templates(directory=HERE / "templates")
     app.state.workspace = ws
+    overlaps = scanner_overlaps(ws.run.dataset.trips)  # the run's trips don't change while it is served
+
+    def panel_views(ticket_id: str) -> dict:
+        ctx = PanelContext(ws, ws.outcomes[ticket_id], ws.state(ticket_id), overlaps)
+        return {name: p.build(ctx) for name, p in PANELS.items()}
 
     def agent(request: Request) -> str | None:
         return valid_name(request.cookies.get(COOKIE))
@@ -147,7 +154,17 @@ def create_app(ws: Workspace) -> FastAPI:
         ws.tick()
         o, s = ws.outcomes[ticket_id], ws.state(ticket_id)
         return page(request, "ticket.html", o=o, s=s, automated=queue.is_automated(o),
-                    reason=queue.reason_text(o, s))
+                    reason=queue.reason_text(o, s), views=panel_views(ticket_id))
+
+    @app.get("/tickets/{ticket_id}/panels/{name}", response_class=HTMLResponse)
+    def ticket_panel(request: Request, ticket_id: str, name: str) -> HTMLResponse:
+        """One panel alone, for refreshing a part of the page."""
+        if not known(ticket_id) or name not in PANELS:
+            return problem(request, 404, "No such ticket or panel.")
+        ws.tick()
+        p = PANELS[name]
+        return page(request, p.template, view=p.build(PanelContext(ws, ws.outcomes[ticket_id],
+                                                                   ws.state(ticket_id), overlaps)))
 
     @app.post("/tickets/{ticket_id}/claim")
     def claim(request: Request, ticket_id: str) -> Response:

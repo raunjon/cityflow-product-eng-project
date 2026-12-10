@@ -1,0 +1,11 @@
+{% set t = view %}
+{% if t.context_only %}<p class="warn"><strong>Context only.</strong> Trip records never lower a P1.</p>{% endif %}
+{% if not t.booking_ref %}<p class="muted">No booking linked ({{ t.booking_source }}).</p>
+{% elif not t.rows %}<p class="muted">Booking {{ t.booking_ref }} ({{ t.booking_source }}): no trip record found.</p>
+{% else %}
+<p class="meta">Booking {{ t.booking_ref }} ({{ t.booking_source }}) · {{ t.rows }} trip record{{ "s" if t.rows != 1 }}</p>
+<table class="facts trip"><tbody>
+{% for f in t.fields %}<tr{% if f.unreliable %} class="unreliable"{% endif %}><th scope="row">{{ f.name }}</th><td>{{ f.value }}</td><td>{% if f.unreliable %}<strong>unreliable</strong>: {{ f.unreliable }}{% endif %}</td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+{% if t.flags %}<h3>Evidence flags</h3><ul>{% for flag, detail in t.flags %}<li><code>{{ flag }}</code> {{ detail }}</li>{% endfor %}</ul>{% endif %}

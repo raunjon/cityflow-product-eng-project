@@ -42,3 +42,25 @@ h1 { font-size: 18px; margin: 0 0 6px; }
 .actions form { display: inline; }
 .queue td:nth-child(-n+4), .queue td.owner { white-space: nowrap; }
 .queue td.badges { white-space: nowrap; }
+.panel h3 { font-size: 13px; margin: 12px 0 4px; }
+.meta { color: var(--muted); font-size: 12px; margin: 2px 0 8px; }
+.warn { background: #fffaeb; border: 1px solid #fedf89; padding: 6px 10px; border-radius: 5px; }
+.seg { margin: 0 0 10px; }
+.seg figcaption { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+.said { text-transform: uppercase; letter-spacing: .04em; font-size: 10px; }
+.rider-text { font-family: ui-serif, Georgia, serif; }
+blockquote.rider-text { white-space: pre-wrap; margin: 0; padding: 8px 12px; background: #f9fafb; border-left: 3px solid #98a2b3; }
+.seg-agent blockquote.rider-text { font-family: inherit; border-left-color: var(--line); }
+mark.manip { background: #fde7e7; color: inherit; text-decoration: line-through wavy #d92d20; text-decoration-thickness: 1px; }
+.legend { font-size: 12px; color: var(--muted); }
+table.facts { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.facts th, table.facts td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.facts thead th { color: var(--muted); font-weight: 600; font-size: 12px; }
+table.trip th { width: 160px; font-weight: 500; }
+tr.unreliable td { color: #b54708; }
+ol.reasons { margin: 0 0 8px; padding-left: 20px; }
+dl.kv { display: grid; grid-template-columns: 140px 1fr; gap: 4px 12px; margin: 0; }
+dl.kv dt { color: var(--muted); }
+dl.kv dd { margin: 0; }
+dl.kv ul { margin: 0; padding-left: 18px; }
+blockquote.reply { margin: 4px 0 0; padding: 6px 10px; border-left: 3px solid var(--line); white-space: pre-wrap; }
