@@ -1,0 +1,17 @@
+{# Server render of alerts.band(); static/alerts.js renders the same JSON on every poll. #}
+<ul class="alert-list" id="alert-list">
+{% for a in alerts.p1 %}
+  <li class="alert alert-p1 alert-{{ a.state|lower }}"><span class="prio">P1</span>
+    <a href="{{ a.url }}">{{ a.ticket_id }}</a> {{ a.label }} · raised {{ a.raised_local }} · <span class="age" data-age="{{ a.age_seconds }}">{{ a.age_seconds // 60 }} min</span> unacknowledged{% if a.claimed_by %} · claimed by {{ a.claimed_by }}{% endif %}</li>
+{% endfor %}
+{% if alerts.unassessed %}
+  <li class="alert alert-unassessed"><span class="prio">UNASSESSED</span>
+    <a href="{{ alerts.unassessed.url }}">{{ alerts.unassessed.count }} ticket{{ "s" if alerts.unassessed.count != 1 }} unassessed</a>, oldest from {{ alerts.unassessed.oldest_local }}. Handle as possible P1; never answered automatically.</li>
+{% endif %}
+{% if alerts.capacity %}
+  <li class="alert alert-capacity"><a href="{{ alerts.capacity.url }}">Capacity alert</a>: false escalations to confirmed P1s are {{ alerts.capacity.ratio }}:1 today, above {{ alerts.capacity.threshold|int }}:1. Nothing is loosened automatically.</li>
+{% endif %}
+{% if not alerts.p1 and not alerts.unassessed and not alerts.capacity %}
+  <li class="alert alert-none">No unacknowledged P1 alerts.</li>
+{% endif %}
+</ul>
