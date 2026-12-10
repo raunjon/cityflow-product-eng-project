@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from ...domain import Priority
+from ...refunds import verified_fare
 from ...refunds.reconcile import Outcome
 
 # (headline, whether the system makes a recommendation)
@@ -64,7 +65,7 @@ class DecisionView:
     decision: str
     amount_inr: float | None
     reason: str
-    above_fare: bool
+    above_fare: bool | None  # None: no reliable fare to compare against
     stale: bool
     stale_reason: str
 
@@ -81,7 +82,8 @@ class RefundView:
     extraction_problems: tuple[str, ...] = ()
     outcomes: tuple[OutcomeView, ...] = ()
     history: tuple[HistoryEntry, ...] = ()
-    fare_inr: float | None = None
+    fare_inr: float | None = None  # only a fare reconciliation trusts
+    fare_unreliable: bool = False
     decisions: tuple[DecisionView, ...] = ()
     policy_version: str = ""
     choices: tuple[tuple[str, str], ...] = DECISIONS
@@ -99,7 +101,7 @@ def build(ctx) -> RefundView:
     def local(at: str) -> str:
         return datetime.fromisoformat(at).astimezone(ws.config.tz).strftime("%Y-%m-%d %H:%M")
     decisions = tuple(DecisionView(local(d.at), d.actor, d.payload.get("decision", ""), d.payload.get("amount_inr"),
-                                   d.payload.get("reason", ""), bool(d.payload.get("above_fare")), d.stale,
+                                   d.payload.get("reason", ""), d.payload.get("above_fare"), d.stale,
                                    d.stale_reason) for d in s.refund_decisions)
     if ra is None:
         return RefundView(tid, False, s.priority.value, safety_first, decisions=decisions)
@@ -124,8 +126,9 @@ def build(ctx) -> RefundView:
             history = tuple(HistoryEntry(a.ticket_id, a.ticket_id == tid, a.booking_entry.status,
                                          a.booking_entry.trigger, tuple(o.outcome.value for o in a.outcomes))
                             for a in same)
-    fare = next((o.evidence_summary.get("fare_inr") for o in ra.outcomes
-                 if o.evidence_summary.get("fare_inr") is not None), None)
+    fare = verified_fare(ra)
+    fare_unreliable = fare is None and any("fare_inr" in o.evidence_summary.get("invalidated_fields", ())
+                                           for o in ra.outcomes)
     return RefundView(tid, True, s.priority.value, safety_first, ra.trigger, ref, ra.claims.booking_ref_source,
-                      tuple(ra.claims.problems), tuple(outcomes), history, fare, decisions,
+                      tuple(ra.claims.problems), tuple(outcomes), history, fare, fare_unreliable, decisions,
                       ra.outcomes[0].policy_version if ra.outcomes else "")

@@ -215,3 +215,39 @@ def test_the_form_is_disabled_without_a_name(ws):
     put(ws, assessment("TCK-F-1", Outcome.RECOMMEND_APPROVE))
     assert '<fieldset disabled title="Enter your name first">' in section(page(client(ws), "TCK-F-1"), "refund")
     assert "<fieldset >" in section(page(client(ws, "priya.s"), "TCK-F-1"), "refund")
+
+
+# --- review round 1: a fare the reconciliation marked unreliable is never a "verified fare" ------
+
+def unreliable_fare(ws, tid="TCK-F-1"):
+    """Duplicate trip rows disagree on the fare: the first row's value stays in the summary, but
+    reconciliation lists fare_inr as invalidated."""
+    a = assessment(tid, Outcome.NEEDS_HUMAN_VERIFICATION)
+    a.outcomes[0].evidence_summary["invalidated_fields"] = ["boarding_scan", "fare_inr"]
+    put(ws, a)
+
+
+def test_an_unreliable_fare_is_not_shown_as_verified(ws):
+    unreliable_fare(ws)
+    html = section(page(client(ws, "priya.s"), "TCK-F-1"), "refund")
+    form = html[html.index('<form class="decide"'):]
+    assert "verified fare" not in form and "fare 150" not in form
+    assert "fare is unreliable" in form
+
+
+def test_an_unreliable_fare_triggers_no_above_fare_check_and_is_recorded_as_unknown(ws):
+    unreliable_fare(ws)
+    r = client(ws, "priya.s").post("/tickets/TCK-F-1/refund",
+                                   data={"decision": "approve", "amount": "200", "reason": "rows disagree; checked"})
+    assert r.status_code == 303  # no confirmation screen against an untrusted fare
+    rec = [x for x in read_log(ws.actions_path) if x["kind"] == EventKind.REFUND_DECIDED.value][-1]
+    assert rec["payload"]["above_fare"] is None  # not compared, rather than "not above"
+    assert "fare unreliable: not compared" in section(page(client(ws), "TCK-F-1"), "refund")
+
+
+def test_the_workspace_never_compares_against_an_unreliable_fare(ws):
+    unreliable_fare(ws)
+    rec = ws.decide_refund("TCK-F-1", "priya.s", "approve", "checked by phone", 999.0)
+    assert rec["payload"]["above_fare"] is None
+    put(ws, assessment("TCK-F-1", Outcome.RECOMMEND_APPROVE))  # a reliable fare is still compared
+    assert ws.decide_refund("TCK-F-1", "priya.s", "approve", "ok", 999.0)["payload"]["above_fare"] is True

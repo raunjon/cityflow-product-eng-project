@@ -29,7 +29,7 @@
 {% endif %}
 {% if r.decisions %}
 <h3>Decisions on this ticket</h3>
-<ul class="decisions">{% for d in r.decisions %}<li><strong>{{ d.decision }}</strong>{% if d.amount_inr is not none %} ₹{{ d.amount_inr|round(2) }}{% endif %} by {{ d.actor }} at <time>{{ d.at }}</time> — {{ d.reason }}{% if d.above_fare %} <span class="warn-inline">above the fare</span>{% endif %}{% if d.stale %} <span class="warn-inline">stale: {{ d.stale_reason }}</span>{% endif %}</li>{% endfor %}</ul>
+<ul class="decisions">{% for d in r.decisions %}<li><strong>{{ d.decision }}</strong>{% if d.amount_inr is not none %} ₹{{ d.amount_inr|round(2) }}{% endif %} by {{ d.actor }} at <time>{{ d.at }}</time> — {{ d.reason }}{% if d.above_fare %} <span class="warn-inline">above the fare</span>{% elif d.above_fare is none and d.amount_inr is not none %} <span class="warn-inline">fare unreliable: not compared</span>{% endif %}{% if d.stale %} <span class="warn-inline">stale: {{ d.stale_reason }}</span>{% endif %}</li>{% endfor %}</ul>
 {% endif %}
 {% if r.applies and r.outcomes %}
 <form class="decide" method="post" action="/tickets/{{ r.ticket_id }}/refund">
@@ -40,6 +40,6 @@
   <label class="wide">Reason (required) <textarea name="reason" required rows="2"></textarea></label>
   <button class="primary" type="submit">Record decision</button>
   </fieldset>
-  <p class="meta">The decision is yours: the system never recommends a rejection.{% if r.fare_inr is not none %} The verified fare is ₹{{ r.fare_inr|round(2) }}; a higher amount needs confirmation.{% endif %}</p>
+  <p class="meta">The decision is yours: the system never recommends a rejection.{% if r.fare_inr is not none %} The verified fare is ₹{{ r.fare_inr|round(2) }}; a higher amount needs confirmation.{% elif r.fare_unreliable %} The fare is unreliable (the trip records disagree), so amounts are not checked against it.{% endif %}</p>
 </form>
 {% endif %}

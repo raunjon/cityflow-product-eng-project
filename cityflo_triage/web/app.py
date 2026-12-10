@@ -22,6 +22,7 @@ from fastapi.templating import Jinja2Templates
 
 from ..audit import REFUND_DECISIONS, AuditError
 from ..workspace import Workspace
+from ..refunds import verified_fare
 from ..refunds.reconcile import scanner_overlaps
 from . import alerts, queue
 from .panels import PANELS, PanelContext
@@ -212,8 +213,7 @@ def create_app(ws: Workspace) -> FastAPI:
             if not math.isfinite(amount) or amount < 0:
                 return problem(request, 400, "The amount must be zero or more. Nothing was recorded.")
         ra = ws.run.refunds.get(ticket_id)
-        fare = next((o.evidence_summary.get("fare_inr") for o in (ra.outcomes if ra else ())
-                     if o.evidence_summary.get("fare_inr") is not None), None)
+        fare = verified_fare(ra)
         if amount is not None and fare is not None and amount > fare and form.get("confirm_above_fare") != "yes":
             return page(request, "confirm_refund.html", ticket_id=ticket_id, decision=decision, reason=reason,
                         amount=amount, fare=fare)

@@ -50,6 +50,7 @@ from .automation.framework import Resolution
 from .claude_client import fingerprint
 from .domain import Priority, Ticket
 from .pipeline import RUNS, RunResult
+from .refunds import verified_fare
 
 DEFAULT_ACTIONS = RUNS / "workspace" / "actions.jsonl"
 DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "config" / "workspace.json"
@@ -463,8 +464,8 @@ class Workspace:
         if amount_inr is not None:
             if not isinstance(amount_inr, (int, float)) or not math.isfinite(amount_inr) or amount_inr < 0:
                 raise AuditError("amount must be a finite, non-negative number")
-            fare = ra.outcomes[0].evidence_summary.get("fare_inr")
-            payload["above_fare"] = fare is not None and amount_inr > fare
+            fare = verified_fare(ra)
+            payload["above_fare"] = None if fare is None else amount_inr > fare  # None: no reliable fare
         return self._act(EventKind.REFUND_DECIDED, ticket_id, actor,
                          _evidence=refund_evidence_fingerprint(ra), **payload)
 
