@@ -21,8 +21,15 @@ actions therefore go to one persistent, hash-chained actions log, and a ticket's
   earlier alert and acknowledgement belonged to the closed case. Within an open case the earliest
   alert time stands. Any other priority change on a resolved ticket is refused.
 - Every write checks state and records its event as one step under a lock shared by all writers in
-  the process, so two agents can't both claim a ticket. One server process is assumed; several
-  processes writing one actions log would need a file lock (documented limitation).
+  the process, so two agents can't both claim a ticket. One writer per actions log is enforced
+  (audit.py): a second process or a second Workspace on the same log is refused. Close a Workspace
+  (or use it as a context manager) to release the log.
+- Limitation, documented not fixed: compound actions are not transactional. Raising a resolved
+  ticket to P1 writes TICKET_REOPENED, then PRIORITY_CHANGED, then P1_ALERT_RAISED; a crash in
+  between leaves the ticket reopened at its old priority (consistent, but not what was asked).
+  Each single event is durable and atomic. See docs/future-improvements.md §5.
+- Opening recovers an incomplete final record of the actions log, auditably (audit.py); the
+  recovery record is kept on `recovery`.
 - The false-escalation metric counts human-confirmed outcomes only (ui-plan §3.3).
 """
 from __future__ import annotations
@@ -271,7 +278,8 @@ class Workspace:
     def __init__(self, run: RunResult, actions_path: Path = DEFAULT_ACTIONS, clock: Clock | None = None,
                  config: WorkspaceConfig | None = None):
         self.run = run
-        self.log = AuditLog(actions_path)
+        self.log = AuditLog(actions_path, recover=True)
+        self.recovery = self.log.recovery
         self.outcomes = {o.ticket.ticket_id: o for o in run.triage}
         self._lock = threading.RLock()  # re-entrant: change_priority calls _act and tick
         self.clock = clock or SystemClock()
@@ -361,6 +369,15 @@ class Workspace:
         if safety_outcome is not None:
             payload["safety_outcome"] = safety_outcome
         return self._act(EventKind.TICKET_RESOLVED, ticket_id, actor, **payload)
+
+    def close(self) -> None:
+        self.log.close()
+
+    def __enter__(self) -> "Workspace":
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.close()
 
     @property
     def actions_path(self) -> Path:

@@ -300,7 +300,7 @@ The README and the evaluation are separate tasks, outside this workflow.
 |---|---|---|---|---|
 | U0.1 | `ui/u0.1-state-log` | `master` | merged (104ef38) | [#1](https://github.com/raunjon/cityflow-product-eng-project/pull/1) |
 | U0.2 | `ui/u0.2-claims-alerts` | `master` | merged (a5f858c) | [#2](https://github.com/raunjon/cityflow-product-eng-project/pull/2) |
-| U0.3 | `ui/u0.3-reliability` | `master` | not started | |
+| U0.3 | `ui/u0.3-reliability` | `master` | in review | [#3](https://github.com/raunjon/cityflow-product-eng-project/pull/3) |
 | U1 | `ui/u1-queue` | `ui/u0.3-reliability` | not started | |
 | U2 | `ui/u2-ticket` | `ui/u1-queue` | not started | |
 | U3 | `ui/u3-p1-alerts` | `ui/u2-ticket` | not started | |
