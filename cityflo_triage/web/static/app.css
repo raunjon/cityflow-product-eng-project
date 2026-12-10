@@ -98,3 +98,15 @@ form.decide fieldset { border: 0; padding: 0; margin: 0; display: grid; grid-tem
 form.decide label { display: grid; gap: 2px; font-size: 13px; }
 form.decide .wide { grid-column: 1 / -1; }
 form.decide textarea { width: 100%; font: inherit; }
+
+/* U6: action forms and the timeline */
+.act-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .75rem; margin: .75rem 0; }
+.act { border: 1px solid var(--line, #ddd); border-radius: 6px; padding: .5rem .75rem; }
+.act h3 { margin: 0 0 .4rem; font-size: .95rem; }
+.act fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: .4rem; }
+.act fieldset legend { font-weight: 600; margin-bottom: .2rem; }
+.act label { display: grid; gap: .15rem; }
+.act label:has(input[type=radio]) { display: flex; gap: .4rem; align-items: center; }
+.timeline .ev-system td { color: #555; }
+.timeline .actor { white-space: nowrap; }
+.metric { font-size: 1.05rem; }
