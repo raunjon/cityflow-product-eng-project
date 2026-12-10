@@ -2,7 +2,7 @@
 
 > **This policy is assumed, not Cityflo's.** Cityflo supplied no refund policy. Every threshold, clause and precedence rule below is a prototype assumption, decided by the user and documented so it can be replaced. Replacing the policy must require changing **only** the versioned policy configuration, never the core application logic.
 
-**Status:** **final for the MVP** (closed 2026-12-10). Not implemented. **Version:** `refund-policy/v0-assumed`.
+**Status:** **final for the MVP** (closed 2026-12-10). Implemented in `cityflo_triage/refunds/`, parameters in `config/refund_policy.json`. **Version:** `refund-policy/v0-assumed`.
 
 **Scope:** the refund lane is **secondary** to safety-first triage, and capped at about **25% of total implementation time**. The policy is deliberately extremely narrow and conservative **with automation** (not with money). It reduces agent investigation time; recommendations are a bonus for clearly supported cases.
 
@@ -129,7 +129,7 @@ Each claim gets exactly **one** refund outcome. The first match in this order wi
 | 2 | `NEEDS_HUMAN_VERIFICATION(reason)` | an ambiguous or unextractable claim; a failed precondition (no booking match, rider mismatch, fare above cap, outside claim window); ledger `approved` > 0 or `rejected`; verification `EVIDENCE_UNRELIABLE` (including blank fields and `TICKET_PREDATES_TRIP`); a verified exceptional circumstance (§8) |
 | 3 | `RECORDS_CONTRADICT_CLAIM` | reliable evidence contradicts the claim; any other failure found is attached. **Never a rejection** |
 | 4 | `OUT_OF_POLICY_SCOPE` | the claim type has no v0 clause (e.g. overcrowding); evidence and verification result are still shown |
-| 5 | `CRITERIA_NOT_MET` **[agent addition]** | evidence is reliable and consistent with the claim, but below the threshold (e.g. 14 min late against `LATE_PICKUP_MIN` 15). **No recommendation is made in either direction**; the evidence is shown and the agent decides |
+| 5 | `CRITERIA_NOT_MET` **[agent addition, confirmed]** | evidence is reliable and consistent with the claim, but below the threshold (e.g. 14 min late against `LATE_PICKUP_MIN` 15). **No recommendation is made in either direction**; the evidence is shown and the agent decides |
 | 6 | `CRITERIA_MET_AMOUNT_TO_AGENT(clause)` | clause criteria met, but no amount was claimed. Shows that eligibility is met and leaves the financial recommendation to the agent |
 | 7 | `RECOMMEND_APPROVE(amount, clause)` | clause criteria met; amount = claimed, capped at the verified fare |
 
@@ -231,4 +231,4 @@ Each case is labelled `SYNTHETIC`, targets one policy branch the supplied data n
 | G6 | Overlap detection | Accept the existing rule; limitations documented (§5) |
 | G7 | Proportion | About 25% of implementation time; synthetic cases kept as a prioritised backlog (§13) |
 | G8 | Missing claim amount | Show that eligibility criteria are met; leave the financial recommendation to the agent (`CRITERIA_MET_AMOUNT_TO_AGENT`) |
-| G9 **[agent addition]** | Supported but below threshold | `CRITERIA_NOT_MET`: no recommendation either way. Found while checking precedence; **needs the user's confirmation** |
+| G9 **[agent addition]** | Supported but below threshold | `CRITERIA_NOT_MET`: no recommendation either way. Found while checking precedence; **confirmed by the user, 2026-12-10** |

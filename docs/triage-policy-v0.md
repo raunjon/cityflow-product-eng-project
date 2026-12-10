@@ -1,6 +1,6 @@
 # Triage policy, v0
 
-**Status:** **final for the MVP**: decided by the user, 2026-12-10, including gaps T1–T7 and automation decisions D1–D6. Not implemented. **Version:** `triage-policy/v0`.
+**Status:** **final for the MVP**: decided by the user, 2026-12-10, including gaps T1–T7 and automation decisions D1–D6. Implemented in `cityflo_triage/`. **Version:** `triage-policy/v0`.
 
 **Objective:** critical incidents get timely human attention (primary); less effort assessing tickets (secondary). Refunds follow `refund-policy-v0.md`, which is assessed **independently** of triage.
 

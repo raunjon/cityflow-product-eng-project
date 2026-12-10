@@ -28,7 +28,7 @@ every stage ─► audit log (append-only JSONL)
 5. **Priority rules:** pure functions from (validated facts, safety-net hits, incident membership) to priority and ordering key. No model output is read directly.
 6. **Refund reconciliation:** `refund-policy-v0` against `trips.csv`; independent of priority.
 7. **Automation:** the framework below. It runs after priority and can't change it.
-8. **Audit:** every stage writes what it saw, decided and why: model id, prompt version, raw model output, validated facts, rule that fired, automation stages.
+8. **Audit:** one record per ticket per run (`cityflo_triage/audit.py`, written by `cityflo_triage/pipeline.py`): the exact model input, raw model output, validated facts and why any were not used, safety-net hits, the rule that set priority, related-ticket judgements, automation stages, refund claims, evidence flags and outcome with policy clause. A run record holds code revision, model, prompt and policy versions and input file hashes. Human actions (P1 acknowledgement, priority change, refund decision, note) are appended to the same log with a named actor; lowering priority needs a reason code, which is how false escalations are counted. Records are hash-chained, so an edit or deletion is detected (`scripts/explain.py --verify`); `scripts/explain.py TCK-…` rebuilds a ticket's decision from the log alone. The log quotes ticket text, so it is PII: `runs/` is git-ignored and files are created owner-only.
 
 ## Trust boundary (what ticket text can and can't do)
 
@@ -62,7 +62,7 @@ Thresholds and lists (late-pickup minutes, related-ticket window, freshness limi
 
 ## Running without an API key
 
-If `ANTHROPIC_API_KEY` isn't set, extraction fails and every ticket is `UNASSESSED`, which is the honest outcome under T4. To make the demo reproducible, extractions can be **recorded** once with a key and **replayed** from the audit log, with every replayed result labelled as such.
+If `ANTHROPIC_API_KEY` isn't set, extraction fails and every ticket is `UNASSESSED`, which is the honest outcome under T4. To make the demo reproducible, extractions can be **recorded** once with a key (`runs/extractions.jsonl`, `judgements.jsonl`, `claims.jsonl`) and **replayed**, with every replayed result labelled as such.
 
 ## Build order
 
