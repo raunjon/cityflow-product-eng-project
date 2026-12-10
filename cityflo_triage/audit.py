@@ -68,10 +68,19 @@ class EventKind(StrEnum):
     PRIORITY_CHANGED = "PRIORITY_CHANGED"
     REFUND_DECIDED = "REFUND_DECIDED"
     NOTE_ADDED = "NOTE_ADDED"
+    TICKET_CLAIMED = "TICKET_CLAIMED"
+    TICKET_RELEASED = "TICKET_RELEASED"
+    TICKET_RESOLVED = "TICKET_RESOLVED"
+    # Alert lifecycle (system, persisted so restarts don't reset timers).
+    P1_ALERT_RAISED = "P1_ALERT_RAISED"
+    P1_REALERTED = "P1_REALERTED"
+    P1_ESCALATED = "P1_ESCALATED"
 
 
 # Reason codes for a human lowering priority (triage-policy §8: false escalation tracking).
 DOWNGRADE_REASONS = frozenset({"no_safety_issue", "duplicate", "misread", "resolved_elsewhere", "other"})
+# Resolving a P1 records whether the safety call was right (human-confirmed outcome, ui-plan §3.3).
+SAFETY_OUTCOMES = frozenset({"safety_confirmed", "false_escalation"})
 REFUND_DECISIONS = frozenset({"approve", "deny", "partial", "refer_finance", "need_info"})
 PRIORITY_RANK = {"P1": 0, "UNASSESSED": 1, "P2": 2, "P3": 3}
 
@@ -89,8 +98,10 @@ class AuditLog:
             for rec in read_log(path):
                 self._prev, self._seq = rec["hash"], rec["seq"]
 
-    def append(self, kind: EventKind, payload: dict, ticket_id: str | None = None, actor: str = "system") -> dict:
-        body = {"seq": self._seq + 1, "at": datetime.now(timezone.utc).isoformat(), "kind": kind.value,
+    def append(self, kind: EventKind, payload: dict, ticket_id: str | None = None, actor: str = "system",
+               at: datetime | None = None) -> dict:
+        at = (at or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        body = {"seq": self._seq + 1, "at": at.isoformat(), "kind": kind.value,
                 "ticket_id": ticket_id, "actor": actor, "payload": _plain(payload), "prev_hash": self._prev}
         rec = {**body, "hash": _digest(body)}
         new = not self.path.exists()
@@ -103,7 +114,8 @@ class AuditLog:
 
     # --- human actions ------------------------------------------------------------------------
 
-    def human_action(self, kind: EventKind, ticket_id: str, actor: str, **payload) -> dict:
+    def human_action(self, kind: EventKind, ticket_id: str, actor: str, at: datetime | None = None,
+                     **payload) -> dict:
         """Validates the rules a human action must follow before it is recorded."""
         if not actor or actor == "system":
             raise AuditError("human actions need a named actor")
@@ -121,9 +133,14 @@ class AuditLog:
                 raise AuditError(f"refund decision must be one of {sorted(REFUND_DECISIONS)}")
             if not payload.get("reason"):
                 raise AuditError("refund decision needs a reason")
-        elif kind not in (EventKind.P1_ACKNOWLEDGED, EventKind.NOTE_ADDED):
+        elif kind is EventKind.TICKET_RESOLVED:
+            outcome = payload.get("safety_outcome")
+            if outcome is not None and outcome not in SAFETY_OUTCOMES:
+                raise AuditError(f"safety_outcome must be one of {sorted(SAFETY_OUTCOMES)}")
+        elif kind not in (EventKind.P1_ACKNOWLEDGED, EventKind.NOTE_ADDED, EventKind.TICKET_CLAIMED,
+                          EventKind.TICKET_RELEASED):
             raise AuditError(f"{kind} is not a human action")
-        return self.append(kind, payload, ticket_id, actor)
+        return self.append(kind, payload, ticket_id, actor, at)
 
 
 def read_log(path: Path) -> list[dict]:

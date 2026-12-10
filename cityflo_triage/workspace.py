@@ -14,6 +14,10 @@ actions therefore go to one persistent, hash-chained actions log, and a ticket's
 - Delivery is separate from automation: a recorded reply is not a delivered reply. The prototype
   has no outbound channel, so nothing writes REPLY_DELIVERED; the projection honours it if a real
   channel ever does.
+- Claims, resolution and the P1 alert lifecycle are events in the same persistent log. Alert times
+  are stored, so restarting the app never resets an escalation timer. Time comes from an
+  injectable clock, so the 2- and 5-minute rules are tested without waiting.
+- The false-escalation metric counts human-confirmed outcomes only (ui-plan §3.3).
 """
 from __future__ import annotations
 
@@ -21,15 +25,54 @@ import hashlib
 import json
 import math
 from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Protocol
+from zoneinfo import ZoneInfo
 
-from .audit import AuditError, AuditLog, EventKind, read_log, verify_chain
+from .audit import SAFETY_OUTCOMES, AuditError, AuditLog, EventKind, read_log, verify_chain
 from .automation.framework import Resolution
 from .claude_client import fingerprint
 from .domain import Priority, Ticket
 from .pipeline import RUNS, RunResult
 
 DEFAULT_ACTIONS = RUNS / "workspace" / "actions.jsonl"
+DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "config" / "workspace.json"
+
+
+class Clock(Protocol):
+    def now(self) -> datetime: ...
+
+
+class SystemClock:
+    def now(self) -> datetime:
+        return datetime.now(timezone.utc)
+
+
+@dataclass(frozen=True)
+class WorkspaceConfig:
+    version: str
+    realert_after: timedelta
+    escalate_after: timedelta
+    ratio_alert: float
+    min_adjudicated: int
+    tz: ZoneInfo
+
+    @classmethod
+    def load(cls, path: Path = DEFAULT_CONFIG) -> "WorkspaceConfig":
+        c = json.loads(path.read_text(encoding="utf-8"))
+        return cls(c["version"], timedelta(seconds=c["realert_after_seconds"]),
+                   timedelta(seconds=c["escalate_after_seconds"]), float(c["false_escalation_ratio_alert"]),
+                   int(c["min_adjudicated_p1"]), ZoneInfo(c["metric_timezone"]))
+
+
+class AlertState:
+    NONE = "NONE"  # never P1
+    ACTIVE = "ACTIVE"  # P1, unacknowledged, within the acknowledgement target
+    REALERTED = "REALERTED"
+    ESCALATED = "ESCALATED"
+    ACKNOWLEDGED = "ACKNOWLEDGED"
+    CLEARED = "CLEARED"  # was alerted, no longer P1 or resolved, never acknowledged
 NO_CHANNEL = "no outbound channel in the prototype"
 
 
@@ -89,7 +132,52 @@ class TicketState:
     reply_recorded: bool = False
     delivery: str = Delivery.NOT_APPLICABLE
     delivery_detail: str = ""
+    claimed_by: str | None = None
+    claimed_at: str | None = None
+    resolved_by: str | None = None
+    resolved_at: str | None = None
+    safety_outcome: str | None = None
+    alert_raised_at: str | None = None
+    realerted_at: str | None = None
+    escalated_at: str | None = None
     timeline: list[dict] = field(default_factory=list)  # system and human events, oldest first
+
+    @property
+    def alert_state(self) -> str:
+        if self.alert_raised_at is None:
+            return AlertState.NONE
+        if self.acknowledged_by:
+            return AlertState.ACKNOWLEDGED
+        if self.priority is not Priority.P1 or self.resolved_by:
+            return AlertState.CLEARED
+        if self.escalated_at:
+            return AlertState.ESCALATED
+        return AlertState.REALERTED if self.realerted_at else AlertState.ACTIVE
+
+
+@dataclass(frozen=True)
+class EscalationMetric:
+    """False escalations to confirmed P1s for one day, from human-confirmed outcomes only."""
+
+    day: date
+    false_escalations: int
+    confirmed: int
+    min_adjudicated: int
+    threshold: float
+    ratio: float | None  # None when unavailable
+    reason: str
+
+    @property
+    def available(self) -> bool:
+        return self.ratio is not None
+
+    @property
+    def adjudicated(self) -> int:
+        return self.false_escalations + self.confirmed
+
+    @property
+    def capacity_alert(self) -> bool:
+        return self.ratio is not None and self.ratio > self.threshold
 
 
 def project(run: RunResult, actions: list[dict]) -> dict[str, TicketState]:
@@ -137,6 +225,20 @@ def project(run: RunResult, actions: list[dict]) -> dict[str, TicketState]:
             s.refund_decisions.append(view)
         elif kind == EventKind.REPLY_DELIVERED.value and s.reply_recorded:
             s.delivery, s.delivery_detail = Delivery.DELIVERED, rec["payload"].get("channel", "")
+        elif kind == EventKind.TICKET_CLAIMED.value:
+            s.claimed_by, s.claimed_at = rec["actor"], rec["at"]
+        elif kind == EventKind.TICKET_RELEASED.value:
+            s.claimed_by = s.claimed_at = None
+        elif kind == EventKind.TICKET_RESOLVED.value:
+            s.resolved_by, s.resolved_at = rec["actor"], rec["at"]
+            s.safety_outcome = rec["payload"].get("safety_outcome")
+            s.claimed_by = s.claimed_at = None
+        elif kind == EventKind.P1_ALERT_RAISED.value and s.alert_raised_at is None:
+            s.alert_raised_at = rec["at"]  # earliest stands, across runs and reassessments
+        elif kind == EventKind.P1_REALERTED.value and s.realerted_at is None:
+            s.realerted_at = rec["at"]
+        elif kind == EventKind.P1_ESCALATED.value and s.escalated_at is None:
+            s.escalated_at = rec["at"]
     for s in states.values():
         s.timeline.sort(key=lambda e: (e["at"], e["source"] != "run", e["seq"]))
     return states
@@ -145,10 +247,94 @@ def project(run: RunResult, actions: list[dict]) -> dict[str, TicketState]:
 class Workspace:
     """The UI's single entry point for reading state and recording human actions."""
 
-    def __init__(self, run: RunResult, actions_path: Path = DEFAULT_ACTIONS):
+    def __init__(self, run: RunResult, actions_path: Path = DEFAULT_ACTIONS, clock: Clock | None = None,
+                 config: WorkspaceConfig | None = None):
         self.run = run
         self.log = AuditLog(actions_path)
         self.outcomes = {o.ticket.ticket_id: o for o in run.triage}
+        self.clock = clock or SystemClock()
+        self.config = config or WorkspaceConfig.load()
+        self.tick()
+
+    # --- alert lifecycle ------------------------------------------------------------------------
+
+    def tick(self) -> list[dict]:
+        """Raise, re-alert and escalate P1 alerts that are due. Idempotent: each event is logged once.
+        Callers (the UI's requests and alert polling) run it before reading state."""
+        now, written = self.clock.now(), []
+        for s in self.states().values():
+            if s.priority is not Priority.P1 or s.resolved_by:
+                continue
+            if s.alert_raised_at is None:
+                written.append(self._system(EventKind.P1_ALERT_RAISED, s.ticket_id,
+                                            {"assessed_priority": s.assessed_priority.value,
+                                             "overridden": s.overridden}))
+                continue
+            if s.acknowledged_by:
+                continue
+            raised = datetime.fromisoformat(s.alert_raised_at)
+            for kind, done, after in ((EventKind.P1_REALERTED, s.realerted_at, self.config.realert_after),
+                                      (EventKind.P1_ESCALATED, s.escalated_at, self.config.escalate_after)):
+                if done is None and now - raised >= after:
+                    payload = {"alert_raised_at": s.alert_raised_at, "due_at": (raised + after).isoformat()}
+                    if kind is EventKind.P1_ESCALATED:
+                        payload["escalated_to"] = "support lead"
+                    written.append(self._system(kind, s.ticket_id, payload))
+        return written
+
+    # --- false-escalation metric (ui-plan §3.3) -------------------------------------------------
+
+    def false_escalation_metric(self, day: date | None = None) -> EscalationMetric:
+        tz = self.config.tz
+        day = day or self.clock.now().astimezone(tz).date()
+        latest: dict[str, str] = {}  # ticket -> its last adjudication that day
+        for rec in self.actions():
+            if datetime.fromisoformat(rec["at"]).astimezone(tz).date() != day:
+                continue
+            p, kind, tid = rec["payload"], rec["kind"], rec["ticket_id"]
+            if kind == EventKind.PRIORITY_CHANGED.value and p.get("false_escalation"):
+                latest[tid] = "false"
+            elif kind == EventKind.TICKET_RESOLVED.value and p.get("safety_outcome") in SAFETY_OUTCOMES:
+                latest[tid] = "false" if p["safety_outcome"] == "false_escalation" else "confirmed"
+        false_n = sum(v == "false" for v in latest.values())
+        confirmed = len(latest) - false_n
+        m = dict(day=day, false_escalations=false_n, confirmed=confirmed, min_adjudicated=self.config.min_adjudicated,
+                 threshold=self.config.ratio_alert)
+        if len(latest) < self.config.min_adjudicated:
+            return EscalationMetric(**m, ratio=None, reason=f"unavailable: {len(latest)} human-confirmed P1 "
+                                    f"outcomes, fewer than {self.config.min_adjudicated}")
+        if confirmed == 0:
+            return EscalationMetric(**m, ratio=None, reason="unavailable: no confirmed P1 (ratio undefined)")
+        return EscalationMetric(**m, ratio=false_n / confirmed, reason="")
+
+    # --- claims and resolution ------------------------------------------------------------------
+
+    def claim(self, ticket_id: str, actor: str) -> dict:
+        s = self.state(ticket_id)
+        if s.resolved_by:
+            raise AuditError(f"{ticket_id} is resolved")
+        if s.claimed_by:
+            raise AuditError(f"{ticket_id} is already claimed by {s.claimed_by}")
+        return self._act(EventKind.TICKET_CLAIMED, ticket_id, actor)
+
+    def release(self, ticket_id: str, actor: str) -> dict:
+        s = self.state(ticket_id)
+        if s.claimed_by != (actor or "").strip():
+            raise AuditError(f"{ticket_id} is not claimed by {actor}")
+        return self._act(EventKind.TICKET_RELEASED, ticket_id, actor)
+
+    def resolve(self, ticket_id: str, actor: str, safety_outcome: str | None = None, comment: str = "") -> dict:
+        s = self.state(ticket_id)
+        if s.claimed_by != (actor or "").strip():
+            raise AuditError(f"{ticket_id} must be claimed by {actor} before resolving")
+        if s.priority is Priority.P1 and safety_outcome not in SAFETY_OUTCOMES:
+            raise AuditError(f"resolving a P1 needs safety_outcome in {sorted(SAFETY_OUTCOMES)}")
+        if s.priority is not Priority.P1 and safety_outcome is not None:
+            raise AuditError("safety_outcome is recorded only when resolving a P1")
+        payload = {"priority": s.priority.value, "comment": comment}
+        if safety_outcome is not None:
+            payload["safety_outcome"] = safety_outcome
+        return self._act(EventKind.TICKET_RESOLVED, ticket_id, actor, **payload)
 
     @property
     def actions_path(self) -> Path:
@@ -221,4 +407,10 @@ class Workspace:
                               "ticket_state_fingerprint": ticket_state_fingerprint(self.outcomes[ticket_id].ticket)}
         if _evidence is not None:
             payload["context"]["refund_evidence_fingerprint"] = _evidence
-        return self.log.human_action(kind, ticket_id, actor.strip() if actor else actor, **payload)
+        return self.log.human_action(kind, ticket_id, actor.strip() if actor else actor, at=self.clock.now(),
+                                     **payload)
+
+    def _system(self, kind: EventKind, ticket_id: str, payload: dict) -> dict:
+        payload["context"] = {"run_id": self.run.run_id,
+                              "ticket_state_fingerprint": ticket_state_fingerprint(self.outcomes[ticket_id].ticket)}
+        return self.log.append(kind, payload, ticket_id, actor="system", at=self.clock.now())
