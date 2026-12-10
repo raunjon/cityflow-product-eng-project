@@ -25,7 +25,8 @@ from . import queue
 
 HERE = Path(__file__).parent
 COOKIE = "agent"
-NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}")
+NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}")  # no ":", so "channel:sms"-style actors can't be typed
+RESERVED = {"system"}  # actors the system writes as; the audit log refuses them for human actions
 REFRESH_SECONDS = 15
 NOTICES = {  # fixed texts only: nothing from the query string is echoed back
     "empty": "No unclaimed tickets need a human right now.",
@@ -35,7 +36,7 @@ NOTICES = {  # fixed texts only: nothing from the query string is echoed back
 
 def valid_name(raw: str | None) -> str | None:
     name = (raw or "").strip()
-    return name if NAME.fullmatch(name) else None
+    return name if NAME.fullmatch(name) and name.casefold() not in RESERVED else None
 
 
 async def form_data(request: Request) -> dict[str, str]:
@@ -74,7 +75,8 @@ def create_app(ws: Workspace) -> FastAPI:
         name = valid_name(form.get("name"))
         if not name:
             return problem(request, 400, "Names are 1–40 characters: letters, digits, spaces, dots, dashes "
-                                         "or underscores, starting with a letter or digit.")
+                                         "or underscores, starting with a letter or digit. "
+                                         "\u201csystem\u201d is reserved for automated events.")
         resp = RedirectResponse(form.get("back") if form.get("back", "").startswith("/") and
                                 not form.get("back", "").startswith("//") else "/", status_code=303)
         resp.set_cookie(COOKIE, name, httponly=True, samesite="lax", max_age=60 * 60 * 12)
@@ -105,7 +107,10 @@ def create_app(ws: Workspace) -> FastAPI:
         name = need_agent(request)
         if not isinstance(name, str):
             return name
-        rec = ws.claim_next(name, queue.next_order(ws))
+        try:
+            rec = ws.claim_next(name, queue.next_order(ws))
+        except AuditError as e:  # shown like any other refusal, never a server error
+            return problem(request, 409, str(e))
         if rec is None:
             return RedirectResponse("/?notice=empty", status_code=303)
         return RedirectResponse(f"/tickets/{rec['ticket_id']}", status_code=303)

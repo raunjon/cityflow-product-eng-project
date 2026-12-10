@@ -200,3 +200,26 @@ def test_reason_shown_is_the_one_that_set_the_priority(ws):
     own = PriorityDecision(Priority.P3, (Reason("P3_ROUTINE", "intent other"),))
     o.own, o.final = own, PriorityDecision(Priority.P1, own.reasons + (Reason("INCIDENT_MEMBER", "same incident as INC-1"),))
     assert reason_text(o, ws.state("TCK-W-1")) == "INCIDENT_MEMBER: same incident as INC-1"
+
+
+# --- review fixes (PR #4) ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("reserved", ["system", "System", "SYSTEM", " system "])
+def test_the_reserved_system_name_is_refused(ws, reserved):
+    r = client(ws).post("/identity", data={"name": reserved})
+    assert r.status_code == 400 and "agent" not in r.cookies and "reserved" in r.text
+    c = client(ws, reserved.strip())  # a cookie set some other way counts as no name
+    assert c.post("/next").status_code == 403
+    assert c.post("/tickets/TCK-W-1/claim").status_code == 403
+    assert ws.state("TCK-W-1").claimed_by is None
+
+
+def test_next_shows_a_refusal_instead_of_crashing(ws, monkeypatch):
+    from cityflo_triage.audit import AuditError
+
+    def refuse(*a, **kw):
+        raise AuditError("refused for a test")
+    monkeypatch.setattr(ws, "claim_next", refuse)
+    r = TestClient(create_app(ws), follow_redirects=False, raise_server_exceptions=False,
+                   cookies={"agent": "agent.a"}).post("/next")
+    assert r.status_code == 409 and "refused for a test" in r.text
