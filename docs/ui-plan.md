@@ -273,12 +273,12 @@ master
  ├─ ui/u2-ticket                 merged (#5)
  ├─ ui/u3-p1-alerts              merged (#6)
  ├─ ui/u4-related                merged (#7)
- ├─ ui/u5-refunds                PR → master
+ ├─ ui/u5-refunds                merged (#8)
  └─ ui/u6-overrides-audit        PR → master
 ```
 
-- **Critical path:** U5–U6 (U0.1 to U4 are merged). Each branches from `master`.
-- **In parallel:** U5 and U6 depend only on U2, which is merged.
+- **Critical path:** U6 (U0.1 to U5 are merged). It branches from `master`.
+- **In parallel:** nothing left; U6 is the last UI task.
 - **Conflicts:** each of the last four owns its own route module, partial template and tests. They meet only at the slot names that U1 and U2 define, so the four PRs shouldn't conflict.
 - **Retargeting:** when a PR merges into `master`, its direct children are retargeted to `master`. I then check each child's diff (`gh pr diff`, and the file list against the task's scope) and report the result on the PR.
 - **Integration check:** after the last UI PR merges, run the full `pytest` suite and the end-to-end walkthrough on `master`.
@@ -307,5 +307,5 @@ The README and the evaluation are separate tasks, outside this workflow.
 | U2 | `ui/u2-ticket` | `master` | merged (96b76df) | [#5](https://github.com/raunjon/cityflow-product-eng-project/pull/5) |
 | U3 | `ui/u3-p1-alerts` | `master` | merged (2725e48) | [#6](https://github.com/raunjon/cityflow-product-eng-project/pull/6) |
 | U4 | `ui/u4-related` | `master` | merged (c7d022c) | [#7](https://github.com/raunjon/cityflow-product-eng-project/pull/7) |
-| U5 | `ui/u5-refunds` | `master` | in review | [#8](https://github.com/raunjon/cityflow-product-eng-project/pull/8) |
+| U5 | `ui/u5-refunds` | `master` | merged (645c6ad) | [#8](https://github.com/raunjon/cityflow-product-eng-project/pull/8) |
 | U6 | `ui/u6-overrides-audit` | `master` | not started | |
