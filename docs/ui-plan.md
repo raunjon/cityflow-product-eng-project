@@ -184,7 +184,7 @@ Every task leaves `pytest` green and the app runnable.
   - `POST /next`;
   - **lead view shell and ticket page shell, with named slots** that later tasks fill;
   - `scripts/serve.py` and `.claude/launch.json`.
-- **Dependencies:** U0.3 (stacked; it relies on the single-writer `Workspace` lifecycle).
+- **Dependencies:** U0.3 (merged; it relies on the single-writer `Workspace` lifecycle). Branch from `master`.
 - **Acceptance criteria:**
   - The queue order matches `queue_key`, with UNASSESSED next to P1.
   - Next never assigns a claimed ticket and never skips a P1.
@@ -266,8 +266,8 @@ Every task leaves `pytest` green and the app runnable.
 master
  ├─ ui/u0.1-state-log            merged (#1)
  ├─ ui/u0.2-claims-alerts        merged (#2)
- └─ ui/u0.3-reliability          PR → master
-     └─ ui/u1-queue              PR → ui/u0.3-reliability
+ ├─ ui/u0.3-reliability          merged (#3)
+ └─ ui/u1-queue                  PR → master
          └─ ui/u2-ticket         PR → ui/u1-queue
                  ├─ ui/u3-p1-alerts         PR → ui/u2-ticket
                  ├─ ui/u4-related           PR → ui/u2-ticket
@@ -275,7 +275,7 @@ master
                  └─ ui/u6-overrides-audit   PR → ui/u2-ticket
 ```
 
-- **Critical path:** U0.3 → U1 → U2 (U0.1 and U0.2 are merged). These are stacked, so building continues while earlier PRs await review.
+- **Critical path:** U1 → U2 (U0.1, U0.2 and U0.3 are merged). These are stacked, so building continues while earlier PRs await review.
 - **In parallel:** U3, U4, U5 and U6 depend only on U2.
 - **Conflicts:** each of the last four owns its own route module, partial template and tests. They meet only at the slot names that U1 and U2 define, so the four PRs shouldn't conflict.
 - **Retargeting:** when a PR merges into `master`, its direct children are retargeted to `master`. I then check each child's diff (`gh pr diff`, and the file list against the task's scope) and report the result on the PR.
@@ -300,8 +300,8 @@ The README and the evaluation are separate tasks, outside this workflow.
 |---|---|---|---|---|
 | U0.1 | `ui/u0.1-state-log` | `master` | merged (104ef38) | [#1](https://github.com/raunjon/cityflow-product-eng-project/pull/1) |
 | U0.2 | `ui/u0.2-claims-alerts` | `master` | merged (a5f858c) | [#2](https://github.com/raunjon/cityflow-product-eng-project/pull/2) |
-| U0.3 | `ui/u0.3-reliability` | `master` | in review | [#3](https://github.com/raunjon/cityflow-product-eng-project/pull/3) |
-| U1 | `ui/u1-queue` | `ui/u0.3-reliability` | not started | |
+| U0.3 | `ui/u0.3-reliability` | `master` | merged (c735be0) | [#3](https://github.com/raunjon/cityflow-product-eng-project/pull/3) |
+| U1 | `ui/u1-queue` | `master` | not started | |
 | U2 | `ui/u2-ticket` | `ui/u1-queue` | not started | |
 | U3 | `ui/u3-p1-alerts` | `ui/u2-ticket` | not started | |
 | U4 | `ui/u4-related` | `ui/u2-ticket` | not started | |
