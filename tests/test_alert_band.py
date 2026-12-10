@@ -133,3 +133,52 @@ def test_quiet_band_says_so(tmp_path):
                    FakeClock()) as w:
         w.change_priority("TCK-Q-1", "lead.a", Priority.P3.value, "no_safety_issue", "read it")
         assert "No unacknowledged P1 alerts." in section(client(w).get("/").text, "alert-band")
+
+
+# --- review round 1: an action that ends an alert first records what was already due -----------
+
+def _late(tmp_path, act):
+    """A P1 left 5 min 10 s with no request at all (so nothing ran the timers), then `act` ends its alert."""
+    data = tmp_path / "data"
+    write_dataset(data, {"TCK-L-1": "Someone touched me on the bus again today."})
+    clock = FakeClock()
+    with Workspace(run(Mode.OFFLINE, data_dir=data, runs_dir=tmp_path / "runs"), tmp_path / "a.jsonl", clock) as w:
+        w.tick()  # the alert is raised
+        w.claim("TCK-L-1", "priya.s")
+        clock.advance(minutes=5, seconds=10)
+        act(w)
+        kinds = [r["kind"] for r in read_log(w.actions_path)]
+        lead = section(client(w).get("/lead").text, "escalated")
+        return w.state("TCK-L-1"), kinds, lead
+
+
+def _due_events_precede(kinds, action):
+    i = kinds.index(action)
+    assert EventKind.P1_REALERTED.value in kinds[:i] and EventKind.P1_ESCALATED.value in kinds[:i], kinds
+
+
+def test_late_acknowledgement_keeps_the_missed_escalation(tmp_path):
+    s, kinds, lead = _late(tmp_path, lambda w: w.acknowledge("TCK-L-1", "priya.s"))
+    _due_events_precede(kinds, EventKind.P1_ACKNOWLEDGED.value)
+    assert s.escalated_at and "TCK-L-1" in lead and "priya.s at" in lead
+
+
+def test_late_resolution_keeps_the_missed_escalation(tmp_path):
+    s, kinds, _ = _late(tmp_path, lambda w: w.resolve("TCK-L-1", "priya.s", "safety_confirmed", "called rider"))
+    _due_events_precede(kinds, EventKind.TICKET_RESOLVED.value)
+    assert s.escalated_at
+
+
+def test_late_downgrade_keeps_the_missed_escalation(tmp_path):
+    s, kinds, _ = _late(tmp_path, lambda w: w.change_priority("TCK-L-1", "priya.s", Priority.P2.value,
+                                                               "no_safety_issue", "misread"))
+    _due_events_precede(kinds, EventKind.PRIORITY_CHANGED.value)
+    assert s.escalated_at
+
+
+def test_acknowledge_route_keeps_the_missed_escalation(tmp_path):
+    def via_page(w):
+        assert client(w, "priya.s").post("/tickets/TCK-L-1/acknowledge").status_code == 303
+    _, kinds, lead = _late(tmp_path, via_page)
+    _due_events_precede(kinds, EventKind.P1_ACKNOWLEDGED.value)
+    assert "TCK-L-1" in lead
