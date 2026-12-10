@@ -120,8 +120,8 @@ def test_timeline_has_system_and_human_events_in_order(env):
     w.acknowledge("TCK-S-2", "agent.a")
     w.add_note("TCK-S-2", "agent.b", "escalated to lead by phone")
     tl = w.state("TCK-S-2").timeline
-    assert [(e["kind"], e["actor"]) for e in tl] == [("TICKET_ASSESSED", "system"), ("P1_ACKNOWLEDGED", "agent.a"),
-                                                     ("NOTE_ADDED", "agent.b")]
+    assert [(e["kind"], e["actor"]) for e in tl] == [("TICKET_ASSESSED", "system"), ("P1_ALERT_RAISED", "system"),
+                                                     ("P1_ACKNOWLEDGED", "agent.a"), ("NOTE_ADDED", "agent.b")]
     assert "context" not in tl[-1]["payload"]
 
 

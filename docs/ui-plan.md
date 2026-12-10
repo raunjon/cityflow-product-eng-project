@@ -74,6 +74,7 @@ This is the user's usual workflow, minus Jira.
 - **Clock:** injectable, so tests are deterministic.
 - **Persisted alert times:** `P1_ALERT_RAISED` is written once per ticket, the first time it's seen as P1, and stored in the persistent log. The 2-minute re-alert and 5-minute escalation are measured from that stored time, so **restarting the app doesn't reset escalation timers**. If a ticket is reassessed, the earliest alert time still stands.
 - Re-alerts and escalations are each logged once, when first detected.
+- **Reopening** (PR #2 review, user decision): raising a resolved ticket to P1 reopens it (`TICKET_REOPENED`) and starts a **fresh** alert cycle, with a new acknowledgement needed. Within an open case the earliest alert time still stands. Any other priority change on a resolved ticket is refused.
 
 ### 3.3 False-escalation metric: human-confirmed outcomes only
 The metric uses only outcomes confirmed by a human. Model output and evaluation labels are never inputs.
@@ -217,7 +218,7 @@ Every task leaves `pytest` green and the app runnable.
 ```
 master
  └─ ui/u0.1-state-log            PR → master
-     └─ ui/u0.2-claims-alerts    PR → ui/u0.1-state-log
+     └─ ui/u0.2-claims-alerts    PR → ui/u0.1-state-log (master once U0.1 merged)
          └─ ui/u1-queue          PR → ui/u0.2-claims-alerts
              └─ ui/u2-ticket     PR → ui/u1-queue
                  ├─ ui/u3-p1-alerts         PR → ui/u2-ticket
@@ -250,7 +251,7 @@ The README and the evaluation are separate tasks, outside this workflow.
 | Task | Branch | Base | Status | PR |
 |---|---|---|---|---|
 | U0.1 | `ui/u0.1-state-log` | `master` | merged (104ef38) | [#1](https://github.com/raunjon/cityflow-product-eng-project/pull/1) |
-| U0.2 | `ui/u0.2-claims-alerts` | `ui/u0.1-state-log` | not started | |
+| U0.2 | `ui/u0.2-claims-alerts` | `master` | in review | [#2](https://github.com/raunjon/cityflow-product-eng-project/pull/2) |
 | U1 | `ui/u1-queue` | `ui/u0.2-claims-alerts` | not started | |
 | U2 | `ui/u2-ticket` | `ui/u1-queue` | not started | |
 | U3 | `ui/u3-p1-alerts` | `ui/u2-ticket` | not started | |

@@ -1,0 +1,9 @@
+{
+  "version": "workspace/v1",
+  "note": "Alert timers and the 10:1 ratio come from triage-policy §3 and §8. min_adjudicated_p1 is an implementation assumption awaiting the user's confirmation (docs/ui-plan.md §3.3).",
+  "realert_after_seconds": 120,
+  "escalate_after_seconds": 300,
+  "false_escalation_ratio_alert": 10,
+  "min_adjudicated_p1": 10,
+  "metric_timezone": "Asia/Kolkata"
+}
