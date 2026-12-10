@@ -60,6 +60,8 @@ def git_revision(root: Path) -> str:
 class EventKind(StrEnum):
     RUN_STARTED = "RUN_STARTED"
     TICKET_ASSESSED = "TICKET_ASSESSED"
+    # Written only by a real outbound channel (none in the prototype): a reply reached the rider.
+    REPLY_DELIVERED = "REPLY_DELIVERED"
     # Human actions (written by the UI). Each needs an actor; some need a reason.
     P1_ACKNOWLEDGED = "P1_ACKNOWLEDGED"
     PRIORITY_CHANGED = "PRIORITY_CHANGED"
