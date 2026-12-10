@@ -216,7 +216,7 @@ Every task leaves `pytest` green and the app runnable.
   - the Acknowledge action;
   - re-alerts and escalations in the band and the lead view's escalation slot;
   - the consolidated UNASSESSED alert.
-- **Dependencies:** U2 (stacked).
+- **Dependencies:** U2 (merged). Branch from `master`.
 - **Acceptance criteria:**
   - A new P1 appears without a reload.
   - Acknowledging records the actor and time.
@@ -227,7 +227,7 @@ Every task leaves `pytest` green and the app runnable.
 
 ### U4 Related tickets and incident history
 - **Scope:** ticket panel 4.
-- **Dependencies:** U2 (stacked).
+- **Dependencies:** U2 (merged). Branch from `master`.
 - **Acceptance criteria:**
   - Incident members show their own priority and the incident priority.
   - Uncertain links appear on both tickets and look distinct from same-incident links.
@@ -236,7 +236,7 @@ Every task leaves `pytest` green and the app runnable.
 
 ### U5 Refund reconciliation and decision controls
 - **Scope:** ticket panel 6 and the decision form.
-- **Dependencies:** U2 (stacked).
+- **Dependencies:** U2 (merged). Branch from `master`.
 - **Acceptance criteria:**
   - The safety tier renders above the refund panel.
   - No system rejection recommendation appears.
@@ -250,7 +250,7 @@ Every task leaves `pytest` green and the app runnable.
 - **Scope:**
   - ticket panel 8: change priority, add a note, release, and resolve (with the P1 safety outcome), plus the timeline;
   - the lead view's metric and integrity slots.
-- **Dependencies:** U2 (stacked). It no longer depends on U3 or U5:
+- **Dependencies:** U2 (merged). Branch from `master`. It no longer depends on U3 or U5:
   - the lead view shell now comes from U1;
   - the timeline is generic over audit events, so it shows refund decisions without needing U5's code.
 - **Acceptance criteria:**
@@ -270,14 +270,14 @@ master
  ├─ ui/u0.2-claims-alerts        merged (#2)
  ├─ ui/u0.3-reliability          merged (#3)
  ├─ ui/u1-queue                  merged (#4)
- └─ ui/u2-ticket                 PR → master
-                 ├─ ui/u3-p1-alerts         PR → ui/u2-ticket
-                 ├─ ui/u4-related           PR → ui/u2-ticket
-                 ├─ ui/u5-refunds           PR → ui/u2-ticket
-                 └─ ui/u6-overrides-audit   PR → ui/u2-ticket
+ ├─ ui/u2-ticket                 merged (#5)
+ ├─ ui/u3-p1-alerts              PR → master
+ ├─ ui/u4-related                PR → master
+ ├─ ui/u5-refunds                PR → master
+ └─ ui/u6-overrides-audit        PR → master
 ```
 
-- **Critical path:** U2 onwards (U0.1, U0.2, U0.3 and U1 are merged). These are stacked, so building continues while earlier PRs await review.
+- **Critical path:** U3–U6 (U0.1 to U2 are merged). Each branches from `master`.
 - **In parallel:** U3, U4, U5 and U6 depend only on U2.
 - **Conflicts:** each of the last four owns its own route module, partial template and tests. They meet only at the slot names that U1 and U2 define, so the four PRs shouldn't conflict.
 - **Retargeting:** when a PR merges into `master`, its direct children are retargeted to `master`. I then check each child's diff (`gh pr diff`, and the file list against the task's scope) and report the result on the PR.
@@ -304,8 +304,8 @@ The README and the evaluation are separate tasks, outside this workflow.
 | U0.2 | `ui/u0.2-claims-alerts` | `master` | merged (a5f858c) | [#2](https://github.com/raunjon/cityflow-product-eng-project/pull/2) |
 | U0.3 | `ui/u0.3-reliability` | `master` | merged (c735be0) | [#3](https://github.com/raunjon/cityflow-product-eng-project/pull/3) |
 | U1 | `ui/u1-queue` | `master` | merged (7e884ca) | [#4](https://github.com/raunjon/cityflow-product-eng-project/pull/4) |
-| U2 | `ui/u2-ticket` | `master` | in review | [#5](https://github.com/raunjon/cityflow-product-eng-project/pull/5) |
-| U3 | `ui/u3-p1-alerts` | `ui/u2-ticket` | not started | |
-| U4 | `ui/u4-related` | `ui/u2-ticket` | not started | |
-| U5 | `ui/u5-refunds` | `ui/u2-ticket` | not started | |
-| U6 | `ui/u6-overrides-audit` | `ui/u2-ticket` | not started | |
+| U2 | `ui/u2-ticket` | `master` | merged (96b76df) | [#5](https://github.com/raunjon/cityflow-product-eng-project/pull/5) |
+| U3 | `ui/u3-p1-alerts` | `master` | not started | |
+| U4 | `ui/u4-related` | `master` | not started | |
+| U5 | `ui/u5-refunds` | `master` | not started | |
+| U6 | `ui/u6-overrides-audit` | `master` | not started | |
