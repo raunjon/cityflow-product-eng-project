@@ -21,7 +21,7 @@
       <form method="post" action="/identity" class="inline">
         <label for="agent-name">Your name</label>
         <input id="agent-name" name="name" required maxlength="40" autocomplete="off" placeholder="e.g. priya.s">
-        <input type="hidden" name="back" value="{{ request.url.path }}">
+        <input type="hidden" name="back" value="{{ back }}">
         <button type="submit">Start</button>
       </form>
     {% endif %}

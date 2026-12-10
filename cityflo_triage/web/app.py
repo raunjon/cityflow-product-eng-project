@@ -34,6 +34,25 @@ NOTICES = {  # fixed texts only: nothing from the query string is echoed back
 }
 
 
+TICKET_ACTION = re.compile(r"/tickets/([^/]+)/[a-z]+")
+
+
+def safe_back(raw: str | None) -> str:
+    """A return address on this site only: a local path, never `//host` or a full URL."""
+    raw = raw or ""
+    return raw if raw.startswith("/") and not raw.startswith("//") and "\\" not in raw else "/"
+
+
+def return_to(request: Request) -> str:
+    """Where the name form sends the agent afterwards: always a page that opens with GET. After a
+    refused POST that is the page the action belongs to (a ticket), or the queue."""
+    if request.method == "GET":
+        q = request.url.query
+        return request.url.path + (f"?{q}" if q else "")
+    m = TICKET_ACTION.fullmatch(request.url.path)
+    return f"/tickets/{m.group(1)}" if m else "/"
+
+
 def valid_name(raw: str | None) -> str | None:
     name = (raw or "").strip()
     return name if NAME.fullmatch(name) and name.casefold() not in RESERVED else None
@@ -57,11 +76,12 @@ def create_app(ws: Workspace) -> FastAPI:
 
     def page(request: Request, name: str, status: int = 200, **ctx) -> HTMLResponse:
         return templates.TemplateResponse(request, name, {"agent": agent(request), "lead": False,
+                                                          "back": return_to(request),
                                                           "refresh_seconds": REFRESH_SECONDS, **ctx},
                                           status_code=status)
 
-    def problem(request: Request, status: int, message: str) -> HTMLResponse:
-        return page(request, "problem.html", status, message=message)
+    def problem(request: Request, status: int, message: str, **ctx) -> HTMLResponse:
+        return page(request, "problem.html", status, message=message, **ctx)
 
     def need_agent(request: Request) -> str | HTMLResponse:
         name = agent(request)
@@ -76,9 +96,9 @@ def create_app(ws: Workspace) -> FastAPI:
         if not name:
             return problem(request, 400, "Names are 1–40 characters: letters, digits, spaces, dots, dashes "
                                          "or underscores, starting with a letter or digit. "
-                                         "\u201csystem\u201d is reserved for automated events.")
-        resp = RedirectResponse(form.get("back") if form.get("back", "").startswith("/") and
-                                not form.get("back", "").startswith("//") else "/", status_code=303)
+                                         "\u201csystem\u201d is reserved for automated events.",
+                           back=safe_back(form.get("back")))  # keep where they were going
+        resp = RedirectResponse(safe_back(form.get("back")), status_code=303)
         resp.set_cookie(COOKIE, name, httponly=True, samesite="lax", max_age=60 * 60 * 12)
         return resp
 

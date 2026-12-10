@@ -223,3 +223,27 @@ def test_next_shows_a_refusal_instead_of_crashing(ws, monkeypatch):
     r = TestClient(create_app(ws), follow_redirects=False, raise_server_exceptions=False,
                    cookies={"agent": "agent.a"}).post("/next")
     assert r.status_code == 409 and "refused for a test" in r.text
+
+
+@pytest.mark.parametrize("path,data,expected", [
+    ("/identity", {"name": "system", "back": "/tickets/TCK-W-1"}, "/tickets/TCK-W-1"),
+    ("/identity", {"name": "-bad", "back": "//evil.example/x"}, "/"),
+    ("/next", None, "/"),
+    ("/tickets/TCK-W-1/claim", None, "/tickets/TCK-W-1"),
+    ("/tickets/TCK-W-1/release", None, "/tickets/TCK-W-1"),
+])
+def test_name_form_after_a_refusal_returns_to_a_page_that_opens(ws, path, data, expected):
+    import re
+    c = client(ws)
+    r = c.post(path, data=data)
+    assert r.status_code in (400, 403)
+    back = re.search(r'name="back" value="([^"]*)"', r.text).group(1)
+    assert back == expected
+    retry = c.post("/identity", data={"name": "agent.a", "back": back})
+    assert retry.headers["location"] == expected and c.get(expected).status_code == 200
+
+
+def test_name_form_keeps_the_queue_filter(ws):
+    import re
+    html = client(ws).get("/?automated=true").text
+    assert re.search(r'name="back" value="([^"]*)"', html).group(1) == "/?automated=true"
