@@ -31,7 +31,7 @@ def human_messages(log_path: Path):
                 and isinstance(att.get("prompt"), str):
             msgs.append((o.get("uuid", ""), att["prompt"]))
             continue
-        if o.get("type") != "user" or o.get("isMeta"):
+        if o.get("type") != "user" or o.get("isMeta") or o.get("isCompactSummary"):  # summaries are not user turns
             continue
         c = o.get("message", {}).get("content")
         if isinstance(c, list):

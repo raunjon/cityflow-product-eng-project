@@ -1,8 +1,8 @@
 """Audit trail (brief §3): for every consequential output, what the model saw, what it said,
 which rule decided, and what a human later did.
 
-Append-only JSONL, one file per run, hash-chained so any edit or deletion is detectable
-(`verify_chain`). Records include the exact model input, so they contain rider PII: the
+Append-only JSONL, one file per run, hash-chained: tamper-evident, not tamper-proof. An edit or
+deletion is detectable (`verify_chain`); a full rewrite with recomputed hashes is not. Records include the exact model input, so they contain rider PII: the
 runs/ directory is git-ignored and must be stored like the ticket system itself.
 """
 from __future__ import annotations
