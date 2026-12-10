@@ -308,4 +308,4 @@ The README and the evaluation are separate tasks, outside this workflow.
 | U3 | `ui/u3-p1-alerts` | `master` | merged (2725e48) | [#6](https://github.com/raunjon/cityflow-product-eng-project/pull/6) |
 | U4 | `ui/u4-related` | `master` | merged (c7d022c) | [#7](https://github.com/raunjon/cityflow-product-eng-project/pull/7) |
 | U5 | `ui/u5-refunds` | `master` | merged (645c6ad) | [#8](https://github.com/raunjon/cityflow-product-eng-project/pull/8) |
-| U6 | `ui/u6-overrides-audit` | `master` | in review | |
+| U6 | `ui/u6-overrides-audit` | `master` | in review | [#9](https://github.com/raunjon/cityflow-product-eng-project/pull/9) |
