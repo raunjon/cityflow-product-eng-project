@@ -71,6 +71,7 @@ class EventKind(StrEnum):
     TICKET_CLAIMED = "TICKET_CLAIMED"
     TICKET_RELEASED = "TICKET_RELEASED"
     TICKET_RESOLVED = "TICKET_RESOLVED"
+    TICKET_REOPENED = "TICKET_REOPENED"  # a resolved ticket raised to P1 goes back to the queue
     # Alert lifecycle (system, persisted so restarts don't reset timers).
     P1_ALERT_RAISED = "P1_ALERT_RAISED"
     P1_REALERTED = "P1_REALERTED"
@@ -138,7 +139,7 @@ class AuditLog:
             if outcome is not None and outcome not in SAFETY_OUTCOMES:
                 raise AuditError(f"safety_outcome must be one of {sorted(SAFETY_OUTCOMES)}")
         elif kind not in (EventKind.P1_ACKNOWLEDGED, EventKind.NOTE_ADDED, EventKind.TICKET_CLAIMED,
-                          EventKind.TICKET_RELEASED):
+                          EventKind.TICKET_RELEASED, EventKind.TICKET_REOPENED):
             raise AuditError(f"{kind} is not a human action")
         return self.append(kind, payload, ticket_id, actor, at)
 

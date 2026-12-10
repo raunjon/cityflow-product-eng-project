@@ -236,3 +236,52 @@ def test_metric_ignores_model_output(tmp_path):
     """Every ticket here is P1 by the safety net; with no human outcome the metric has nothing."""
     w, _ = metric_env(tmp_path, 5, min_adjudicated=1)
     assert w.false_escalation_metric().adjudicated == 0
+
+
+# --- review fix (PR #2): raising a resolved ticket to P1 reopens it with a fresh alert cycle ---
+
+def test_raising_resolved_ticket_to_p1_reopens_and_alerts(env):
+    start, clock = env
+    w = start()
+    w.claim("TCK-S-1", "agent.a")
+    w.resolve("TCK-S-1", "agent.a")
+    clock.advance(minutes=30)
+    reopened_at = clock.now()
+    w.change_priority("TCK-S-1", "agent.b", "P1", comment="rider followed up: harassment")
+    s = w.state("TCK-S-1")
+    assert s.resolved_by is None and s.priority.value == "P1"
+    acts = [e["kind"] for e in s.timeline if e["source"] == "actions"]  # run record uses the wall clock
+    assert acts[-3:] == ["TICKET_REOPENED", "PRIORITY_CHANGED", "P1_ALERT_RAISED"]
+    assert s.alert_raised_at == reopened_at.isoformat()
+    clock.advance(minutes=10)
+    w.tick()
+    assert w.state("TCK-S-1").alert_state == AlertState.ESCALATED
+    w.claim("TCK-S-1", "agent.b")  # claimable again
+
+
+def test_reopen_starts_a_fresh_alert_cycle(env):
+    start, clock = env
+    w = start()  # TCK-S-2 is P1: alert raised at T0
+    w.acknowledge("TCK-S-2", "agent.a")
+    w.change_priority("TCK-S-2", "agent.a", "P3", reason_code="misread")
+    w.claim("TCK-S-2", "agent.a")
+    w.resolve("TCK-S-2", "agent.a")
+    clock.advance(hours=2)
+    w.change_priority("TCK-S-2", "agent.b", "P1")
+    s = w.state("TCK-S-2")
+    # the old alert and acknowledgement belonged to the closed cycle: no instant escalation, new ack needed
+    assert s.alert_raised_at == clock.now().isoformat() and s.acknowledged_by is None
+    assert s.alert_state == AlertState.ACTIVE
+    clock.advance(seconds=119)
+    w.tick()
+    assert w.state("TCK-S-2").alert_state == AlertState.ACTIVE
+
+
+def test_other_priority_changes_on_resolved_tickets_are_refused(env):
+    start, _ = env
+    w = start()
+    w.claim("TCK-S-1", "agent.a")
+    w.resolve("TCK-S-1", "agent.a")
+    with pytest.raises(AuditError):
+        w.change_priority("TCK-S-1", "agent.a", "P3", reason_code="other")  # valid if open; refused when resolved
+    assert w.state("TCK-S-1").resolved_by == "agent.a"

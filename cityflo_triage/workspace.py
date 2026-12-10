@@ -17,6 +17,9 @@ actions therefore go to one persistent, hash-chained actions log, and a ticket's
 - Claims, resolution and the P1 alert lifecycle are events in the same persistent log. Alert times
   are stored, so restarting the app never resets an escalation timer. Time comes from an
   injectable clock, so the 2- and 5-minute rules are tested without waiting.
+- Raising a resolved ticket to P1 reopens it (TICKET_REOPENED) and starts a fresh alert cycle: the
+  earlier alert and acknowledgement belonged to the closed case. Within an open case the earliest
+  alert time stands. Any other priority change on a resolved ticket is refused.
 - The false-escalation metric counts human-confirmed outcomes only (ui-plan §3.3).
 """
 from __future__ import annotations
@@ -233,6 +236,10 @@ def project(run: RunResult, actions: list[dict]) -> dict[str, TicketState]:
             s.resolved_by, s.resolved_at = rec["actor"], rec["at"]
             s.safety_outcome = rec["payload"].get("safety_outcome")
             s.claimed_by = s.claimed_at = None
+        elif kind == EventKind.TICKET_REOPENED.value:
+            s.resolved_by = s.resolved_at = s.safety_outcome = None
+            s.alert_raised_at = s.realerted_at = s.escalated_at = None  # fresh alert cycle
+            s.acknowledged_by = s.acknowledged_at = None
         elif kind == EventKind.P1_ALERT_RAISED.value and s.alert_raised_at is None:
             s.alert_raised_at = rec["at"]  # earliest stands, across runs and reassessments
         elif kind == EventKind.P1_REALERTED.value and s.realerted_at is None:
@@ -370,10 +377,18 @@ class Workspace:
         s = self.state(ticket_id)
         if to == s.priority.value:
             raise AuditError(f"{ticket_id} is already {to}")
+        if s.resolved_by:
+            if to != Priority.P1.value:
+                raise AuditError(f"{ticket_id} is resolved: only raising it to P1 (which reopens it) is allowed")
+            self._act(EventKind.TICKET_REOPENED, ticket_id, actor, reason="raised to P1",
+                      resolved_by=s.resolved_by, resolved_at=s.resolved_at)
         payload = {"from": s.priority.value, "to": to, "comment": comment}  # "from" is server-side, never client
         if reason_code is not None:
             payload["reason_code"] = reason_code
-        return self._act(EventKind.PRIORITY_CHANGED, ticket_id, actor, **payload)
+        rec = self._act(EventKind.PRIORITY_CHANGED, ticket_id, actor, **payload)
+        if to == Priority.P1.value:
+            self.tick()  # a raise to P1 alerts at once, not at the next poll
+        return rec
 
     def add_note(self, ticket_id: str, actor: str, text: str) -> dict:
         if not text.strip():
