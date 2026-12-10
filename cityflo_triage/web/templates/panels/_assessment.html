@@ -1,0 +1,22 @@
+{% set a = view %}
+<p class="meta">Source: <strong>{{ a.source }}</strong>{% if a.model and a.model != "none" %} · {{ a.model }}{% endif %} · prompt {{ a.prompt_version }}</p>
+{% if a.failure %}<p class="warn">Not assessed: {{ a.failure }}. The ticket stays UNASSESSED unless a safety rule raises it.</p>
+{% elif not a.complete %}<p class="warn">Assessment incomplete: treated as UNASSESSED unless a safety rule raises it.</p>{% endif %}
+<h3>Why this priority</h3>
+<ol class="reasons">
+{% for rule, detail, evidence in a.reasons %}<li><code>{{ rule }}</code> {{ detail }}{% if evidence %} — <q class="rider-text">{{ evidence }}</q>{% endif %}</li>{% endfor %}
+</ol>
+{% if a.intent %}<p>Intent: <strong>{{ a.intent }}</strong>{% if a.intent_quote %} — <q class="rider-text">{{ a.intent_quote }}</q>{% endif %}</p>{% endif %}
+<h3>Facts used</h3>
+{% if a.used %}<table class="facts"><thead><tr><th>Fact</th><th>Rider said</th><th>Model's basis</th></tr></thead><tbody>
+{% for f in a.used %}<tr><td><code>{{ f.name }}</code></td><td><q class="rider-text">{{ f.quote }}</q></td><td>{{ f.basis }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="muted">None.</p>{% endif %}
+{% if a.not_used %}<h3>Facts not used</h3>
+<table class="facts"><thead><tr><th>Fact</th><th>Quote given</th><th>Why not used</th></tr></thead><tbody>
+{% for f in a.not_used %}<tr><td><code>{{ f.name }}</code></td><td><q class="rider-text">{{ f.quote }}</q></td><td>{{ f.problem }}</td></tr>{% endfor %}
+</tbody></table>{% endif %}
+<h3>Safety net <span class="meta">{{ a.net_version }}</span></h3>
+{% if a.net_hits %}<ul>{% for cat, matched, seg in a.net_hits %}<li><code>{{ cat }}</code>: <q class="rider-text">{{ matched }}</q> in {{ seg }}</li>{% endfor %}</ul>
+{% else %}<p class="muted">No phrase matched.</p>{% endif %}
+{% if a.disagreements %}<h3>Disagreements (logged for rule review)</h3><ul>{% for d in a.disagreements %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
+{% if a.problems %}<details><summary>Validation notes ({{ a.problems|length }})</summary><ul>{% for p in a.problems %}<li>{{ p }}</li>{% endfor %}</ul></details>{% endif %}

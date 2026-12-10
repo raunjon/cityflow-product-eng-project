@@ -1,0 +1,14 @@
+{% set a = view %}
+{% if not a.ran %}<p class="muted">Automation did not run for this ticket.</p>{% else %}
+<dl class="kv">
+  <dt>Eligibility</dt><dd>{{ "eligible" if a.eligible else "not eligible" }} — {{ a.eligibility_reason }}</dd>
+  {% if a.eligible %}
+  <dt>Identity gate</dt><dd>{{ a.identity_gate }}</dd>
+  <dt>Handler</dt><dd>{{ a.handler or "none" }}</dd>
+  <dt>Data status</dt><dd>{{ a.data_status or "—" }}</dd>
+  <dt>Provenance</dt><dd>{% if a.provenance %}<ul>{% for src, as_of, indep, fixture in a.provenance %}<li>{{ src }} as of {{ as_of }}{% if indep %} · independent of the rider's app{% endif %}{% if fixture %} · <strong>test fixture data</strong>{% endif %}</li>{% endfor %}</ul>{% else %}none{% endif %}</dd>
+  {% endif %}
+  <dt>Outcome</dt><dd>{% if a.answered %}answered automatically{% else %}handed to a human — {{ a.fallback_reason }}{% endif %}</dd>
+  {% if a.reply_label %}<dt>Reply</dt><dd>recorded ({{ a.reply_label }})<blockquote class="reply">{{ a.reply_text }}</blockquote></dd>{% endif %}
+  <dt>Delivery</dt><dd>{{ a.delivery }}</dd>
+</dl>{% endif %}
