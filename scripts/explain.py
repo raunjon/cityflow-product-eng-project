@@ -33,7 +33,12 @@ def main() -> int:
         return 0 if ok else 1
     if not a.ticket_id:
         ap.error("ticket_id required unless --verify")
-    print(explain(read_log(log), a.ticket_id))
+    try:
+        records = read_log(log)
+    except ValueError as e:  # incomplete final record or corrupt line (audit.AuditError)
+        print(f"cannot read {log.name}: {e}", file=sys.stderr)
+        return 1
+    print(explain(records, a.ticket_id))
     return 0 if ok else 1
 
 

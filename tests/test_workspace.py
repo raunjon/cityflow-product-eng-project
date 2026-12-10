@@ -30,10 +30,16 @@ def env(tmp_path):
     write_dataset(data, {"TCK-S-1": "The AC was weak.", "TCK-S-2": SAFETY})
     runs = tmp_path / "runs"
     actions = tmp_path / "state" / "actions.jsonl"
+    opened = []
 
-    def start():
-        return Workspace(run(Mode.OFFLINE, data_dir=data, runs_dir=runs), actions)
-    return start, data, actions
+    def start():  # a restart: the previous server's Workspace is closed first (one writer per log)
+        if opened:
+            opened[-1].close()
+        opened.append(Workspace(run(Mode.OFFLINE, data_dir=data, runs_dir=runs), actions))
+        return opened[-1]
+    yield start, data, actions
+    for w in opened:
+        w.close()
 
 
 def test_actions_survive_a_rerun_and_restart(env):
@@ -143,7 +149,7 @@ def test_delivery_is_separate_from_recorded_reply(tmp_path):
     assert w.state("TCK-S-2").delivery == Delivery.NOT_APPLICABLE
     with pytest.raises(AuditError):  # no human can claim delivery
         w.log.human_action(EventKind.REPLY_DELIVERED, "TCK-S-1", "agent.a")
-    AuditLog(w.actions_path).append(EventKind.REPLY_DELIVERED, {"channel": "sms"}, "TCK-S-1", actor="channel:sms")
+    w.log.append(EventKind.REPLY_DELIVERED, {"channel": "sms"}, "TCK-S-1", actor="channel:sms")
     assert w.state("TCK-S-1").delivery == Delivery.DELIVERED
 
 
@@ -191,10 +197,16 @@ def refund_env(tmp_path):
     write_dataset(data, {"TCK-S-1": "Bus was late, please refund Rs 100"},
                   TRIP.format(actual="2026-06-09T08:20:00+05:30"))
     actions = tmp_path / "actions.jsonl"
+    opened = []
 
-    def start():
-        return Workspace(run(Mode.OFFLINE, data_dir=data, runs_dir=tmp_path / "runs"), actions)
-    return start, data
+    def start():  # a restart: the previous Workspace is closed first (one writer per log)
+        if opened:
+            opened[-1].close()
+        opened.append(Workspace(run(Mode.OFFLINE, data_dir=data, runs_dir=tmp_path / "runs"), actions))
+        return opened[-1]
+    yield start, data
+    for w in opened:
+        w.close()
 
 
 @pytest.mark.parametrize("field,value", [("booking_ref", "BK-90002"), ("claimed_amount_inr", 999),

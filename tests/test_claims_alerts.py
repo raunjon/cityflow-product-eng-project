@@ -33,10 +33,16 @@ def env(tmp_path):
     write_dataset(data, {"TCK-S-1": "The AC was weak.", "TCK-S-2": SAFETY})
     clock = FakeClock()
     actions = tmp_path / "actions.jsonl"
+    opened = []
 
-    def start(config=None):
-        return Workspace(run(Mode.OFFLINE, data_dir=data, runs_dir=tmp_path / "runs"), actions, clock, config)
-    return start, clock
+    def start(config=None):  # a restart: the previous Workspace is closed first (one writer per log)
+        if opened:
+            opened[-1].close()
+        opened.append(Workspace(run(Mode.OFFLINE, data_dir=data, runs_dir=tmp_path / "runs"), actions, clock, config))
+        return opened[-1]
+    yield start, clock
+    for w in opened:
+        w.close()
 
 
 def kinds(w, tid, prefix="P1_"):

@@ -82,4 +82,5 @@ def run(mode: Mode = Mode.REPLAY, data_dir: Path = ROOT / "bundle" / "data", run
     for o in sorted(triage, key=lambda x: (x.ticket.ingested_at, x.ticket.ticket_id)):
         audit.append(EventKind.TICKET_ASSESSED, assessment_payload(o, refunds.get(o.ticket.ticket_id)),
                      ticket_id=o.ticket.ticket_id)
+    audit.close()  # release the run log's writer lock (also released if the run raises: AuditLog.__del__)
     return RunResult(run_id, mode, data, triage, refunds, audit.path)

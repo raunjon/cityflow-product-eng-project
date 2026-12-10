@@ -2,12 +2,24 @@
 which rule decided, and what a human later did.
 
 Append-only JSONL, one file per run, hash-chained: tamper-evident, not tamper-proof. An edit or
-deletion is detectable (`verify_chain`); a full rewrite with recomputed hashes is not. Records include the exact model input, so they contain rider PII: the
-runs/ directory is git-ignored and must be stored like the ticket system itself.
+deletion is detectable (`verify_chain`); a full rewrite with recomputed hashes is not. Records
+include the exact model input, so they contain rider PII: the runs/ directory is git-ignored and
+must be stored like the ticket system itself.
+
+Reliability (docs/ui-plan.md U0.3):
+- every append is flushed and fsync'ed before it returns;
+- one writer per log: opening a log takes an exclusive lock on `<log>.lock`, so a second process
+  or a second AuditLog/Workspace on the same file is refused, not coordinated;
+- an incomplete final record (a crash mid-write) is never silently dropped. Opening with
+  `recover=True` keeps a complete record that only lost its newline, or moves the torn bytes to a
+  recovery file next to the log, cuts the log back to the last complete record and appends a
+  LOG_RECOVERED event describing what happened. Without `recover`, opening refuses. Corruption
+  anywhere else is not auto-repaired: the log refuses to open.
 """
 from __future__ import annotations
 
 import dataclasses
+import fcntl
 import hashlib
 import json
 import os
@@ -62,6 +74,7 @@ def git_revision(root: Path) -> str:
 class EventKind(StrEnum):
     RUN_STARTED = "RUN_STARTED"
     TICKET_ASSESSED = "TICKET_ASSESSED"
+    LOG_RECOVERED = "LOG_RECOVERED"  # an incomplete final record was handled when the log was opened
     # Written only by a real outbound channel (none in the prototype): a reply reached the rider.
     REPLY_DELIVERED = "REPLY_DELIVERED"
     # Human actions (written by the UI). Each needs an actor; some need a reason.
@@ -91,15 +104,138 @@ class AuditError(ValueError):
     pass
 
 
+class LogLockedError(AuditError):
+    """Another process or object already has this log open for writing."""
+
+
+class CorruptLogError(AuditError):
+    """A complete line that isn't a valid record: never auto-repaired."""
+
+
+class IncompleteRecordError(AuditError):
+    """The log ends in a partial record (a write was interrupted)."""
+
+    def __init__(self, path: Path, offset: int, length: int):
+        super().__init__(f"{path.name}: incomplete final record at byte {offset} ({length} bytes)")
+        self.offset, self.length = offset, length
+
+
+def _split(raw: bytes) -> tuple[bytes, bytes]:
+    """(complete lines, trailing bytes after the last newline)."""
+    cut = raw.rfind(b"\n") + 1
+    return raw[:cut], raw[cut:]
+
+
+def _parse(path: Path, complete: bytes) -> list[dict]:
+    out = []
+    for n, line in enumerate(complete.split(b"\n"), 1):
+        if not line.strip():
+            continue
+        try:
+            out.append(json.loads(line.decode("utf-8")))
+        except (UnicodeDecodeError, json.JSONDecodeError) as e:
+            raise CorruptLogError(f"{path.name} line {n}: not a valid record ({e.__class__.__name__})") from e
+    return out
+
+
+def _fsync_dir(path: Path) -> None:
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def _acquire(path: Path):
+    lock_path = path.with_name(path.name + ".lock")
+    fh = open(lock_path, "a+", encoding="utf-8")
+    try:
+        fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        fh.seek(0)
+        holder = fh.read().strip() or "unknown"
+        fh.close()
+        raise LogLockedError(f"{path.name} is already open for writing (holder pid {holder}); "
+                             "one writer per log") from None
+    os.chmod(lock_path, 0o600)
+    fh.seek(0)
+    fh.truncate()
+    fh.write(str(os.getpid()))
+    fh.flush()
+    return fh
+
+
 class AuditLog:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, recover: bool = False):
         self.path = path
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()  # seq and prev_hash live in memory: one append at a time
         self._prev, self._seq = GENESIS, 0
-        if path.exists():
-            for rec in read_log(path):
-                self._prev, self._seq = rec["hash"], rec["seq"]
+        self.recovery: dict | None = None  # the LOG_RECOVERED record, if opening recovered the log
+        self._lockfh = _acquire(path)
+        try:
+            if path.exists():
+                self._load(recover)
+        except BaseException:
+            self.close()
+            raise
+
+    def close(self) -> None:
+        fh, self._lockfh = getattr(self, "_lockfh", None), None
+        if fh is not None:
+            fh.close()  # releases the flock
+
+    def __enter__(self) -> "AuditLog":
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.close()
+
+    def __del__(self) -> None:
+        self.close()
+
+    def _load(self, recover: bool) -> None:
+        complete, tail = _split(self.path.read_bytes())
+        for rec in _parse(self.path, complete):
+            self._prev, self._seq = rec["hash"], rec["seq"]
+        if not tail:
+            return
+        if not recover:
+            raise IncompleteRecordError(self.path, len(complete), len(tail))
+        self._recover(complete, tail)
+
+    def _recover(self, complete: bytes, tail: bytes) -> None:
+        offset, digest = len(complete), hashlib.sha256(tail).hexdigest()
+        rec = None
+        try:
+            rec = json.loads(tail.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            pass
+        whole = (isinstance(rec, dict) and rec.get("prev_hash") == self._prev and rec.get("seq") == self._seq + 1
+                 and rec.get("hash") == _digest({k: v for k, v in rec.items() if k != "hash"}))
+        if whole:  # the record was fully written; only its newline is missing
+            with self.path.open("ab") as fh:
+                fh.write(b"\n")
+                fh.flush()
+                os.fsync(fh.fileno())
+            self._prev, self._seq = rec["hash"], rec["seq"]
+            payload = {"action": "newline_restored", "recovered_seq": rec["seq"], "offset": offset,
+                       "length": len(tail), "sha256": digest}
+        else:  # torn: keep the bytes beside the log, then cut back to the last complete record
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+            keep = self.path.with_name(f"{self.path.name}.recovered-{stamp}-{digest[:12]}.partial")
+            with open(keep, "wb") as fh:
+                fh.write(tail)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.chmod(keep, 0o600)
+            os.truncate(self.path, offset)
+            with self.path.open("ab") as fh:
+                os.fsync(fh.fileno())
+            _fsync_dir(self.path.parent)
+            payload = {"action": "torn_record_preserved", "offset": offset, "length": len(tail), "sha256": digest,
+                       "recovery_file": keep.name, "last_complete_seq": self._seq}
+        self.recovery = self._append(EventKind.LOG_RECOVERED, payload, None, "system", None)
 
     def append(self, kind: EventKind, payload: dict, ticket_id: str | None = None, actor: str = "system",
                at: datetime | None = None) -> dict:
@@ -112,11 +248,16 @@ class AuditLog:
         body = {"seq": self._seq + 1, "at": at.isoformat(), "kind": kind.value,
                 "ticket_id": ticket_id, "actor": actor, "payload": _plain(payload), "prev_hash": self._prev}
         rec = {**body, "hash": _digest(body)}
+        if self._lockfh is None:
+            raise AuditError(f"{self.path.name} is closed")
         new = not self.path.exists()
         with self.path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(rec, ensure_ascii=False, sort_keys=True, allow_nan=False) + "\n")
+            fh.flush()
+            os.fsync(fh.fileno())  # durable before the caller is told it happened
         if new:
             os.chmod(self.path, 0o600)  # contains rider PII
+            _fsync_dir(self.path.parent)
         self._prev, self._seq = rec["hash"], rec["seq"]
         return rec
 
@@ -152,12 +293,21 @@ class AuditLog:
 
 
 def read_log(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    """All records. Raises IncompleteRecordError for a torn final record, CorruptLogError otherwise."""
+    complete, tail = _split(path.read_bytes())
+    records = _parse(path, complete)
+    if tail:
+        raise IncompleteRecordError(path, len(complete), len(tail))
+    return records
 
 
 def verify_chain(path: Path) -> tuple[bool, str]:
     prev, seq = GENESIS, 0
-    for rec in read_log(path):
+    try:
+        records = read_log(path)
+    except AuditError as e:  # incomplete final record or corrupt line: report, don't crash
+        return False, str(e)
+    for rec in records:
         body = {k: v for k, v in rec.items() if k != "hash"}
         if rec.get("prev_hash") != prev:
             return False, f"seq {rec.get('seq')}: broken link (record removed or reordered)"

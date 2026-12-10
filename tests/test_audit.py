@@ -61,8 +61,10 @@ def test_editing_or_deleting_a_record_is_detected(dataset, tmp_path):
 
 def test_reopening_a_log_continues_the_chain(tmp_path):
     p = tmp_path / "a.jsonl"
-    AuditLog(p).append(EventKind.RUN_STARTED, {"x": 1})
-    AuditLog(p).human_action(EventKind.NOTE_ADDED, "TCK-1", "agent.a", text="called rider")
+    with AuditLog(p) as log:
+        log.append(EventKind.RUN_STARTED, {"x": 1})
+    with AuditLog(p) as log:
+        log.human_action(EventKind.NOTE_ADDED, "TCK-1", "agent.a", text="called rider")
     assert verify_chain(p) == (True, "2 records intact")
 
 
