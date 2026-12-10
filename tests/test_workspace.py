@@ -169,3 +169,70 @@ def test_refund_decision_is_recorded_with_the_system_outcome(tmp_path):
     assert p["above_fare"] and p["system_outcomes"] == ["NEEDS_HUMAN_VERIFICATION"]  # offline: no claim extracted
     assert p["policy_version"] == "refund-policy/v0-assumed"
     assert w.state("TCK-S-1").refund_decisions[0].payload["decision"] == "approve"
+
+
+# --- review fixes (PR #1): staleness covers structured fields and refund evidence; finite amounts ---
+
+TRIP = ("BK-90001,R-9001,RT-900,A → B,2026-06-09,2026-06-09T08:00:00+05:30,{actual},"
+        "2026-06-09T08:45:00+05:30,2026-06-09T09:05:00+05:30,Y,60,150,none,0,D-90\n")
+
+
+def _set_ticket_field(data, tid, **fields):
+    rows = [json.loads(line) for line in (data / "tickets.jsonl").read_text().splitlines()]
+    for r in rows:
+        if r["ticket_id"] == tid:
+            r.update(fields)
+    (data / "tickets.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+
+
+@pytest.fixture
+def refund_env(tmp_path):
+    data = tmp_path / "data"
+    write_dataset(data, {"TCK-S-1": "Bus was late, please refund Rs 100"},
+                  TRIP.format(actual="2026-06-09T08:20:00+05:30"))
+    actions = tmp_path / "actions.jsonl"
+
+    def start():
+        return Workspace(run(Mode.OFFLINE, data_dir=data, runs_dir=tmp_path / "runs"), actions)
+    return start, data
+
+
+@pytest.mark.parametrize("field,value", [("booking_ref", "BK-90002"), ("claimed_amount_inr", 999),
+                                         ("rider_id", "R-1111"), ("created_at", "2026-06-11T09:00:00+05:30")])
+def test_structured_field_change_marks_actions_stale(refund_env, field, value):
+    start, data = refund_env
+    w = start()
+    w.decide_refund("TCK-S-1", "agent.a", "approve", "late per records", 100)
+    w.add_note("TCK-S-1", "agent.a", "checked")
+    _set_ticket_field(data, "TCK-S-1", **{field: value})  # ticket text unchanged
+    s = start().state("TCK-S-1")
+    assert s.refund_decisions[0].stale and s.notes[0].stale
+    assert "ticket changed" in s.refund_decisions[0].stale_reason
+
+
+def test_trip_evidence_change_marks_refund_decision_stale_only(refund_env):
+    start, data = refund_env
+    w = start()
+    w.decide_refund("TCK-S-1", "agent.a", "approve", "late per records", 100)
+    w.add_note("TCK-S-1", "agent.a", "checked")
+    assert not start().state("TCK-S-1").refund_decisions[0].stale  # same data: still current
+    (data / "trips.csv").write_text((data / "trips.csv").read_text().replace("08:20:00", "08:02:00"))
+    s = start().state("TCK-S-1")
+    assert s.refund_decisions[0].stale and "refund evidence changed" in s.refund_decisions[0].stale_reason
+    assert not s.notes[0].stale  # a note doesn't depend on trip evidence
+
+
+@pytest.mark.parametrize("amount", [float("nan"), float("inf"), float("-inf")])
+def test_non_finite_refund_amount_is_rejected(refund_env, amount):
+    start, _ = refund_env
+    w = start()
+    with pytest.raises(AuditError):
+        w.decide_refund("TCK-S-1", "agent.a", "approve", "ok", amount)
+    assert w.actions() == []
+
+
+def test_audit_log_never_writes_non_standard_json(tmp_path):
+    log = AuditLog(tmp_path / "a.jsonl")
+    with pytest.raises(ValueError):
+        log.append(EventKind.NOTE_ADDED, {"x": float("nan")}, "TCK-1", actor="agent.a")
+    assert not (tmp_path / "a.jsonl").exists()

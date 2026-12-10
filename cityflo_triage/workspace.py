@@ -6,8 +6,10 @@ actions therefore go to one persistent, hash-chained actions log, and a ticket's
 
 - An action never rewrites an assessment. An override changes the projected priority; the
   assessed priority stays visible next to it.
-- Every action records the run and ticket fingerprint it was made against, so a later reader can
-  tell whether the agent saw the same ticket the current run assessed (`stale`).
+- Every action records the run and a fingerprint of the ticket it was made against: its text and
+  the structured fields that change decisions (booking, claimed amount, rider, creation time).
+  Refund decisions also record a fingerprint of the refund evidence (trip rows, flags, outcomes).
+  If either differs from the current run, the action is shown as `stale`, with the reason.
 - The log is tamper-evident, not tamper-proof (see audit.py).
 - Delivery is separate from automation: a recorded reply is not a delivered reply. The prototype
   has no outbound channel, so nothing writes REPLY_DELIVERED; the projection honours it if a real
@@ -15,17 +17,43 @@ actions therefore go to one persistent, hash-chained actions log, and a ticket's
 """
 from __future__ import annotations
 
+import hashlib
+import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .audit import AuditError, AuditLog, EventKind, read_log, verify_chain
 from .automation.framework import Resolution
 from .claude_client import fingerprint
-from .domain import Priority
+from .domain import Priority, Ticket
 from .pipeline import RUNS, RunResult
 
 DEFAULT_ACTIONS = RUNS / "workspace" / "actions.jsonl"
 NO_CHANNEL = "no outbound channel in the prototype"
+
+
+def _hash(obj) -> str:
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8")).hexdigest()[:16]
+
+
+def ticket_state_fingerprint(ticket: Ticket) -> str:
+    """What an agent's action depends on. Wider than the model-input fingerprint (claude_client),
+    which stays text-only so recorded extractions keep replaying."""
+    return _hash({"model_input": fingerprint(ticket), "booking_ref": ticket.booking_ref,
+                  "claimed_amount_inr": ticket.claimed_amount_inr, "rider_id": ticket.rider_id,
+                  "created_at": ticket.created_at})
+
+
+def refund_evidence_fingerprint(assessment) -> str | None:
+    """The evidence a refund decision was made against: booking, trip-derived evidence, flags, outcomes."""
+    if assessment is None or not assessment.outcomes:
+        return None
+    return _hash({"booking_ref": assessment.claims.booking_ref,
+                  "outcomes": [{"claim": o.claim.claim_type.value if o.claim else None, "outcome": o.outcome.value,
+                                "amount_inr": o.amount_inr, "evidence": o.evidence_summary,
+                                "flags": [(f.flag.value, f.fields, f.detail) for f in o.flags]}
+                               for o in assessment.outcomes]})
 
 
 class Delivery:
@@ -42,7 +70,8 @@ class ActionView:
     actor: str
     payload: dict
     run_id: str | None
-    stale: bool  # made against a different version of the ticket than the current run assessed
+    stale: bool  # made against a different ticket or refund evidence than the current run's
+    stale_reason: str = ""
 
 
 @dataclass
@@ -65,11 +94,12 @@ class TicketState:
 
 def project(run: RunResult, actions: list[dict]) -> dict[str, TicketState]:
     states: dict[str, TicketState] = {}
+    evidence = {tid: refund_evidence_fingerprint(a) for tid, a in run.refunds.items()}
     for o in run.triage:
         t = o.ticket
         recorded = bool(o.automation and o.automation.resolution is Resolution.AUTO_RESPONDED and o.automation.reply)
         states[t.ticket_id] = TicketState(
-            t.ticket_id, fingerprint(t), o.final.priority, o.final.priority, False, reply_recorded=recorded,
+            t.ticket_id, ticket_state_fingerprint(t), o.final.priority, o.final.priority, False, reply_recorded=recorded,
             delivery=Delivery.NOT_DELIVERED if recorded else Delivery.NOT_APPLICABLE,
             delivery_detail=NO_CHANNEL if recorded else "")
     for rec in read_log(run.audit_path):
@@ -82,10 +112,17 @@ def project(run: RunResult, actions: list[dict]) -> dict[str, TicketState]:
         if s is None:
             continue  # ticket not in this run's data; kept in the log, not shown
         ctx = rec["payload"].get("context", {})
+        reasons = []
+        if ctx.get("ticket_state_fingerprint") != s.fingerprint:
+            reasons.append("ticket changed since this action")
+        if rec["kind"] == EventKind.REFUND_DECIDED.value and \
+                ctx.get("refund_evidence_fingerprint") != evidence.get(s.ticket_id):
+            reasons.append("refund evidence changed since this decision")
         view = ActionView(rec["seq"], rec["at"], rec["kind"], rec["actor"], rec["payload"], ctx.get("run_id"),
-                          ctx.get("ticket_fingerprint") != s.fingerprint)
+                          bool(reasons), "; ".join(reasons))
         s.timeline.append({"source": "actions", "seq": rec["seq"], "at": rec["at"], "kind": rec["kind"],
                            "actor": rec["actor"], "run_id": view.run_id, "stale": view.stale,
+                           "stale_reason": view.stale_reason,
                            "payload": {k: v for k, v in rec["payload"].items() if k != "context"}})
         kind = rec["kind"]
         if kind == EventKind.PRIORITY_CHANGED.value:
@@ -167,18 +204,21 @@ class Workspace:
                    "system_outcomes": [o.outcome.value for o in ra.outcomes],
                    "policy_version": ra.outcomes[0].policy_version}
         if amount_inr is not None:
-            if amount_inr < 0:
-                raise AuditError("amount cannot be negative")
+            if not isinstance(amount_inr, (int, float)) or not math.isfinite(amount_inr) or amount_inr < 0:
+                raise AuditError("amount must be a finite, non-negative number")
             fare = ra.outcomes[0].evidence_summary.get("fare_inr")
             payload["above_fare"] = fare is not None and amount_inr > fare
-        return self._act(EventKind.REFUND_DECIDED, ticket_id, actor, **payload)
+        return self._act(EventKind.REFUND_DECIDED, ticket_id, actor,
+                         _evidence=refund_evidence_fingerprint(ra), **payload)
 
     def _require(self, ticket_id: str) -> None:
         if ticket_id not in self.outcomes:
             raise AuditError(f"unknown ticket {ticket_id}")
 
-    def _act(self, kind: EventKind, ticket_id: str, actor: str, **payload) -> dict:
+    def _act(self, kind: EventKind, ticket_id: str, actor: str, _evidence: str | None = None, **payload) -> dict:
         self._require(ticket_id)
         payload["context"] = {"run_id": self.run.run_id,
-                              "ticket_fingerprint": fingerprint(self.outcomes[ticket_id].ticket)}
+                              "ticket_state_fingerprint": ticket_state_fingerprint(self.outcomes[ticket_id].ticket)}
+        if _evidence is not None:
+            payload["context"]["refund_evidence_fingerprint"] = _evidence
         return self.log.human_action(kind, ticket_id, actor.strip() if actor else actor, **payload)

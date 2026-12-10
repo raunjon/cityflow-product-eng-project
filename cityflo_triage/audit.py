@@ -39,7 +39,8 @@ def _plain(o: Any) -> Any:
 
 
 def _digest(body: dict) -> str:
-    return hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+    # allow_nan=False: NaN/Infinity are not JSON and must never reach the log (raises before writing).
+    return hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False, allow_nan=False).encode("utf-8")).hexdigest()
 
 
 def sha256_file(path: Path) -> str:
@@ -94,7 +95,7 @@ class AuditLog:
         rec = {**body, "hash": _digest(body)}
         new = not self.path.exists()
         with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(rec, ensure_ascii=False, sort_keys=True) + "\n")
+            fh.write(json.dumps(rec, ensure_ascii=False, sort_keys=True, allow_nan=False) + "\n")
         if new:
             os.chmod(self.path, 0o600)  # contains rider PII
         self._prev, self._seq = rec["hash"], rec["seq"]
