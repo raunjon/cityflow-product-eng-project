@@ -21,6 +21,17 @@ class RefundAssessment:
     booking_entry: BookingEntry
 
 
+def verified_fare(assessment: RefundAssessment | None) -> float | None:
+    """The fare from the trip records, or None when there is none or reconciliation marked it
+    unreliable (e.g. duplicate rows that disagree). The summary keeps the first row's value either
+    way, so nothing should read `fare_inr` from it directly."""
+    for o in (assessment.outcomes if assessment else ()):
+        fare = o.evidence_summary.get("fare_inr")
+        if fare is not None and "fare_inr" not in o.evidence_summary.get("invalidated_fields", ()):
+            return fare
+    return None
+
+
 def needs_reconciliation(ticket: Ticket, intent: Intent | None, billing_dispute: bool) -> str | None:
     """Deterministic trigger; any of these is enough. Returns the reason, or None."""
     if ticket.booking_ref:
@@ -60,4 +71,4 @@ def reconcile_all(items: list[tuple[Ticket, Intent | None, bool]], trips: list[T
 
 
 __all__ = ["OperationalEvent", "Outcome", "RefundAssessment", "RefundPolicy", "UnavailableClaimExtractor",
-           "reconcile_all", "needs_reconciliation"]
+           "reconcile_all", "needs_reconciliation", "verified_fare"]

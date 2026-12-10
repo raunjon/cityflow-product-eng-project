@@ -10,6 +10,7 @@ really do race on the Workspace (that is what the multi-agent test exercises).
 """
 from __future__ import annotations
 
+import math
 import re
 from pathlib import Path
 from urllib.parse import parse_qs
@@ -19,8 +20,9 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from ..audit import AuditError
+from ..audit import REFUND_DECISIONS, AuditError
 from ..workspace import Workspace
+from ..refunds import verified_fare
 from ..refunds.reconcile import scanner_overlaps
 from . import alerts, queue
 from .panels import PANELS, PanelContext
@@ -187,6 +189,36 @@ def create_app(ws: Workspace) -> FastAPI:
     @app.post("/tickets/{ticket_id}/acknowledge")
     def acknowledge(request: Request, ticket_id: str) -> Response:
         return act(request, ticket_id, lambda name: ws.acknowledge(ticket_id, name), f"/tickets/{ticket_id}")
+
+    @app.post("/tickets/{ticket_id}/refund")
+    def refund_decision(request: Request, ticket_id: str, form: dict = Depends(form_data)) -> Response:
+        """A human refund decision. A reason is required; an amount above the verified fare is
+        allowed, but only after the agent confirms it on a second screen."""
+        name = need_agent(request)
+        if not isinstance(name, str):
+            return name
+        if not known(ticket_id):
+            return problem(request, 404, "No such ticket in this run.")
+        decision, reason = form.get("decision", ""), form.get("reason", "").strip()
+        if decision not in REFUND_DECISIONS:
+            return problem(request, 400, "Choose one of the listed decisions.")
+        if not reason:
+            return problem(request, 400, "A refund decision needs a reason. Nothing was recorded.")
+        amount = None
+        if form.get("amount", "").strip():
+            try:
+                amount = float(form["amount"].replace(",", "").replace("₹", "").strip())
+            except ValueError:
+                return problem(request, 400, "The amount must be a number of rupees. Nothing was recorded.")
+            if not math.isfinite(amount) or amount < 0:
+                return problem(request, 400, "The amount must be zero or more. Nothing was recorded.")
+        ra = ws.run.refunds.get(ticket_id)
+        fare = verified_fare(ra)
+        if amount is not None and fare is not None and amount > fare and form.get("confirm_above_fare") != "yes":
+            return page(request, "confirm_refund.html", ticket_id=ticket_id, decision=decision, reason=reason,
+                        amount=amount, fare=fare)
+        return act(request, ticket_id, lambda n: ws.decide_refund(ticket_id, n, decision, reason, amount),
+                   f"/tickets/{ticket_id}")
 
     def act(request: Request, ticket_id: str, action, then: str) -> Response:
         """Every write: needs a name, a known ticket, and the Workspace's own checks (it refuses a

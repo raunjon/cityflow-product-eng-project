@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Confirm refund amount{% endblock %}
+{% block main %}
+<section class="panel">
+<h1>Amount above the fare</h1>
+<p class="warn">₹{{ amount|round(2) }} is above the verified fare of ₹{{ fare|round(2) }} for {{ ticket_id }}. This is allowed, and the decision will be recorded as above the fare.</p>
+<p>Decision: <strong>{{ decision }}</strong> · Reason: {{ reason }}</p>
+<form method="post" action="/tickets/{{ ticket_id }}/refund">
+  <input type="hidden" name="decision" value="{{ decision }}">
+  <input type="hidden" name="amount" value="{{ amount }}">
+  <input type="hidden" name="reason" value="{{ reason }}">
+  <input type="hidden" name="confirm_above_fare" value="yes">
+  <button class="primary" type="submit">Record anyway</button>
+  <a href="/tickets/{{ ticket_id }}">Go back without recording</a>
+</form>
+</section>
+{% endblock %}

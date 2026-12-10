@@ -1,0 +1,45 @@
+{% set r = view %}
+{# Safety first (refund policy G1): the safety tier is shown before any money outcome. #}
+<p class="safety-tier{% if r.safety_first %} warn{% endif %}" data-safety-tier>Safety tier: <strong class="prio-text prio-{{ r.safety_priority|lower }}">{{ r.safety_priority }}</strong>{% if r.safety_first %} — handle the safety issue first. The refund outcome below is attached and is assessed independently: it never changes the safety tier, and the safety tier never changes it.{% else %}. Assessed independently of the refund outcome.{% endif %}</p>
+{% if not r.applies %}<p class="muted">No refund reconciliation: the ticket has no booking reference, claimed amount, refund intent or billing dispute.</p>
+{% else %}
+<p class="meta">Reconciled because: {{ r.trigger }} · booking {{ r.booking_ref or "none" }}{% if r.booking_ref %} ({{ r.booking_source }}){% endif %}{% if r.policy_version %} · {{ r.policy_version }}{% endif %}</p>
+{% if r.extraction_problems %}<p class="warn">Claim extraction: {{ r.extraction_problems|join("; ") }}</p>{% endif %}
+{% if not r.outcomes %}<p class="muted">No money claim found in the ticket: nothing to decide.</p>{% endif %}
+{% for o in r.outcomes %}
+<article class="outcome outcome-{{ 'rec' if o.recommends else 'none' }}" data-outcome="{{ o.outcome }}">
+  <h3><code>{{ o.claim_type }}</code>{% if o.claimed_amount is not none %} · rider claims ₹{{ o.claimed_amount|round(2) }} ({{ o.amount_source }}){% endif %}</h3>
+  {% if o.claim_quote %}<p>Rider said: <q class="rider-text">{{ o.claim_quote }}</q></p>{% endif %}
+  <p class="headline"><strong>{{ o.headline }}</strong>{% if o.outcome == "RECOMMEND_APPROVE" %} ₹{{ o.amount_inr|round(2) }}{% endif %}{% if o.clause %} · clause {{ o.clause }}{% endif %}</p>
+  <p class="meta"><code>{{ o.outcome }}</code> · {{ o.reason }}{% if o.verification %} · verification {{ o.verification }}{% endif %}</p>
+  {% if o.other_failures %}<p>Other service failure in the records (not applied automatically): {{ o.other_failures|join("; ") }}</p>{% endif %}
+  {% if o.flags %}<ul class="flags">{% for flag, fields, detail in o.flags %}<li><code>{{ flag }}</code>{% if fields %} on {{ fields }}{% endif %} — {{ detail }}</li>{% endfor %}</ul>{% endif %}
+  <details><summary>Evidence used</summary><table class="facts"><tbody>
+  {% for k, v in o.evidence %}<tr{% if k in o.invalidated %} class="unreliable"{% endif %}><th scope="row">{{ k }}</th><td>{{ v }}</td><td>{% if k in o.invalidated %}<strong>unreliable</strong>: not used{% endif %}</td></tr>{% endfor %}
+  </tbody></table></details>
+</article>
+{% endfor %}
+{% if r.history %}
+<h3>Booking {{ r.booking_ref }}: history</h3>
+<p class="meta">One active recommendation per booking. Earlier outcomes are kept, never deleted.</p>
+<table class="facts"><thead><tr><th>Ticket</th><th>Status</th><th>Why</th><th>Outcomes</th></tr></thead><tbody>
+{% for h in r.history %}<tr class="hist-{{ h.status|lower }}{% if h.this %} this{% endif %}"><td>{% if h.this %}{{ h.ticket_id }} (this ticket){% else %}<a href="/tickets/{{ h.ticket_id }}">{{ h.ticket_id }}</a>{% endif %}</td><td>{{ h.status }}</td><td>{{ h.trigger }}</td><td>{{ h.outcomes|join(", ") or "—" }}</td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+{% endif %}
+{% if r.decisions %}
+<h3>Decisions on this ticket</h3>
+<ul class="decisions">{% for d in r.decisions %}<li><strong>{{ d.decision }}</strong>{% if d.amount_inr is not none %} ₹{{ d.amount_inr|round(2) }}{% endif %} by {{ d.actor }} at <time>{{ d.at }}</time> — {{ d.reason }}{% if d.above_fare %} <span class="warn-inline">above the fare</span>{% elif d.above_fare is none and d.amount_inr is not none %} <span class="warn-inline">fare unreliable: not compared</span>{% endif %}{% if d.stale %} <span class="warn-inline">stale: {{ d.stale_reason }}</span>{% endif %}</li>{% endfor %}</ul>
+{% endif %}
+{% if r.applies and r.outcomes %}
+<form class="decide" method="post" action="/tickets/{{ r.ticket_id }}/refund">
+  <h3>Record a decision</h3>
+  <fieldset {% if not agent %}disabled title="Enter your name first"{% endif %}>
+  <label>Decision <select name="decision" required>{% for v, label in r.choices %}<option value="{{ v }}">{{ label }}</option>{% endfor %}</select></label>
+  <label>Amount (₹, optional) <input name="amount" inputmode="decimal" placeholder="{{ 'fare ' ~ r.fare_inr if r.fare_inr is not none else '' }}"></label>
+  <label class="wide">Reason (required) <textarea name="reason" required rows="2"></textarea></label>
+  <button class="primary" type="submit">Record decision</button>
+  </fieldset>
+  <p class="meta">The decision is yours: the system never recommends a rejection.{% if r.fare_inr is not none %} The verified fare is ₹{{ r.fare_inr|round(2) }}; a higher amount needs confirmation.{% elif r.fare_unreliable %} The fare is unreliable (the trip records disagree), so amounts are not checked against it.{% endif %}</p>
+</form>
+{% endif %}
