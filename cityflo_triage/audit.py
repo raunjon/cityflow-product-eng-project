@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import subprocess
+import threading
 from datetime import date, datetime, timezone
 from enum import Enum, StrEnum
 from pathlib import Path
@@ -94,6 +95,7 @@ class AuditLog:
     def __init__(self, path: Path):
         self.path = path
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()  # seq and prev_hash live in memory: one append at a time
         self._prev, self._seq = GENESIS, 0
         if path.exists():
             for rec in read_log(path):
@@ -101,6 +103,11 @@ class AuditLog:
 
     def append(self, kind: EventKind, payload: dict, ticket_id: str | None = None, actor: str = "system",
                at: datetime | None = None) -> dict:
+        with self._lock:
+            return self._append(kind, payload, ticket_id, actor, at)
+
+    def _append(self, kind: EventKind, payload: dict, ticket_id: str | None, actor: str,
+                at: datetime | None) -> dict:
         at = (at or datetime.now(timezone.utc)).astimezone(timezone.utc)
         body = {"seq": self._seq + 1, "at": at.isoformat(), "kind": kind.value,
                 "ticket_id": ticket_id, "actor": actor, "payload": _plain(payload), "prev_hash": self._prev}

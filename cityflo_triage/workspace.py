@@ -20,13 +20,18 @@ actions therefore go to one persistent, hash-chained actions log, and a ticket's
 - Raising a resolved ticket to P1 reopens it (TICKET_REOPENED) and starts a fresh alert cycle: the
   earlier alert and acknowledgement belonged to the closed case. Within an open case the earliest
   alert time stands. Any other priority change on a resolved ticket is refused.
+- Every write checks state and records its event as one step under a lock shared by all writers in
+  the process, so two agents can't both claim a ticket. One server process is assumed; several
+  processes writing one actions log would need a file lock (documented limitation).
 - The false-escalation metric counts human-confirmed outcomes only (ui-plan §3.3).
 """
 from __future__ import annotations
 
 import hashlib
+import functools
 import json
 import math
+import threading
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -251,6 +256,15 @@ def project(run: RunResult, actions: list[dict]) -> dict[str, TicketState]:
     return states
 
 
+def _locked(method):
+    """Run a writer's state check and its event append(s) atomically."""
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+    return wrapper
+
+
 class Workspace:
     """The UI's single entry point for reading state and recording human actions."""
 
@@ -259,12 +273,14 @@ class Workspace:
         self.run = run
         self.log = AuditLog(actions_path)
         self.outcomes = {o.ticket.ticket_id: o for o in run.triage}
+        self._lock = threading.RLock()  # re-entrant: change_priority calls _act and tick
         self.clock = clock or SystemClock()
         self.config = config or WorkspaceConfig.load()
         self.tick()
 
     # --- alert lifecycle ------------------------------------------------------------------------
 
+    @_locked
     def tick(self) -> list[dict]:
         """Raise, re-alert and escalate P1 alerts that are due. Idempotent: each event is logged once.
         Callers (the UI's requests and alert polling) run it before reading state."""
@@ -316,6 +332,7 @@ class Workspace:
 
     # --- claims and resolution ------------------------------------------------------------------
 
+    @_locked
     def claim(self, ticket_id: str, actor: str) -> dict:
         s = self.state(ticket_id)
         if s.resolved_by:
@@ -324,12 +341,14 @@ class Workspace:
             raise AuditError(f"{ticket_id} is already claimed by {s.claimed_by}")
         return self._act(EventKind.TICKET_CLAIMED, ticket_id, actor)
 
+    @_locked
     def release(self, ticket_id: str, actor: str) -> dict:
         s = self.state(ticket_id)
         if s.claimed_by != (actor or "").strip():
             raise AuditError(f"{ticket_id} is not claimed by {actor}")
         return self._act(EventKind.TICKET_RELEASED, ticket_id, actor)
 
+    @_locked
     def resolve(self, ticket_id: str, actor: str, safety_outcome: str | None = None, comment: str = "") -> dict:
         s = self.state(ticket_id)
         if s.claimed_by != (actor or "").strip():
@@ -347,7 +366,8 @@ class Workspace:
     def actions_path(self) -> Path:
         return self.log.path
 
-    def actions(self) -> list[dict]:
+    @_locked
+    def actions(self) -> list[dict]:  # locked so a read never sees a half-written line
         return read_log(self.log.path) if self.log.path.exists() else []
 
     def states(self) -> dict[str, TicketState]:
@@ -364,6 +384,7 @@ class Workspace:
 
     # --- human actions: validated here and in AuditLog.human_action ---------------------------
 
+    @_locked
     def acknowledge(self, ticket_id: str, actor: str) -> dict:
         s = self.state(ticket_id)
         if s.priority is not Priority.P1:
@@ -372,6 +393,7 @@ class Workspace:
             raise AuditError(f"{ticket_id} already acknowledged by {s.acknowledged_by}")
         return self._act(EventKind.P1_ACKNOWLEDGED, ticket_id, actor)
 
+    @_locked
     def change_priority(self, ticket_id: str, actor: str, to: str, reason_code: str | None = None,
                         comment: str = "") -> dict:
         s = self.state(ticket_id)
@@ -390,11 +412,13 @@ class Workspace:
             self.tick()  # a raise to P1 alerts at once, not at the next poll
         return rec
 
+    @_locked
     def add_note(self, ticket_id: str, actor: str, text: str) -> dict:
         if not text.strip():
             raise AuditError("a note needs text")
         return self._act(EventKind.NOTE_ADDED, ticket_id, actor, text=text.strip())
 
+    @_locked
     def decide_refund(self, ticket_id: str, actor: str, decision: str, reason: str,
                       amount_inr: float | None = None) -> dict:
         self._require(ticket_id)

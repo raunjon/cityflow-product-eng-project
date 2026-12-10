@@ -285,3 +285,58 @@ def test_other_priority_changes_on_resolved_tickets_are_refused(env):
     with pytest.raises(AuditError):
         w.change_priority("TCK-S-1", "agent.a", "P3", reason_code="other")  # valid if open; refused when resolved
     assert w.state("TCK-S-1").resolved_by == "agent.a"
+
+
+# --- review fix (PR #2): check-and-record is atomic within the process ---
+
+def _race(n, target):
+    import threading
+    barrier, errors = threading.Barrier(n), []
+
+    def go(i):
+        barrier.wait()
+        try:
+            target(i)
+        except AuditError as e:
+            errors.append(e)
+    threads = [threading.Thread(target=go, args=(i,)) for i in range(n)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    return errors
+
+
+def test_concurrent_claims_have_exactly_one_winner(env, monkeypatch):
+    import time
+    from cityflo_triage.audit import verify_chain
+    start, _ = env
+    w = start()
+    real_state = Workspace.state
+
+    def slow_state(self, tid):  # widen the gap between checking and recording
+        s = real_state(self, tid)
+        time.sleep(0.02)
+        return s
+    monkeypatch.setattr(Workspace, "state", slow_state)
+    errors = _race(6, lambda i: w.claim("TCK-S-1", f"agent.{i}"))
+    claims = [e for e in w.state("TCK-S-1").timeline if e["kind"] == "TICKET_CLAIMED"]
+    assert len(claims) == 1 and len(errors) == 5
+    assert w.state("TCK-S-1").claimed_by == claims[0]["actor"]
+    assert verify_chain(w.actions_path)[0]
+
+
+def test_concurrent_writes_keep_the_chain_intact(env):
+    from cityflo_triage.audit import verify_chain
+    start, _ = env
+    w = start()
+    assert _race(16, lambda i: w.add_note("TCK-S-1", f"agent.{i}", f"note {i}")) == []
+    assert len(w.state("TCK-S-1").notes) == 16
+    assert verify_chain(w.actions_path) == (True, f"{len(w.actions())} records intact")
+
+
+def test_audit_log_appends_are_serialised(tmp_path):
+    from cityflo_triage.audit import AuditLog, EventKind, verify_chain
+    log = AuditLog(tmp_path / "a.jsonl")
+    _race(32, lambda i: log.append(EventKind.NOTE_ADDED, {"i": i}, "TCK-1", actor=f"a{i}"))
+    assert verify_chain(log.path) == (True, "32 records intact")
