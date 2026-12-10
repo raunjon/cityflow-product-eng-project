@@ -5,7 +5,7 @@ For each ledger line, checks that:
   * `quote` appears verbatim in the user message numbered by `anchor` ("turn N"), and
   * that message's uuid starts with `message_uuid_prefix` (when given).
 
-"Turn N" = the N-th human-authored message in the session log. Tool results, system
+"Turn N" = the N-th human-authored message in the session log, including messages sent mid-turn (logged as queued commands). Tool results, system
 reminders and other non-human entries are not counted.
 
 Usage: python3 scripts/check_decisions.py <session.jsonl> [decisions.jsonl]
@@ -23,7 +23,15 @@ def human_messages(log_path: Path):
             o = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if o.get("type") != "user" or o.get("isMeta") or o.get("isSidechain"):
+        if o.get("isSidechain"):
+            continue
+        # Messages the user sends mid-turn are logged as queued-command attachments.
+        att = o.get("attachment")
+        if o.get("type") == "attachment" and isinstance(att, dict) and att.get("type") == "queued_command" \
+                and isinstance(att.get("prompt"), str):
+            msgs.append((o.get("uuid", ""), att["prompt"]))
+            continue
+        if o.get("type") != "user" or o.get("isMeta"):
             continue
         c = o.get("message", {}).get("content")
         if isinstance(c, list):
