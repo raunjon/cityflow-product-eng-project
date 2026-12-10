@@ -159,3 +159,88 @@ def test_records_are_still_plain_jsonl(tmp_path):
     p = tmp_path / "a.jsonl"
     three_notes(p)
     assert all(json.loads(line)["kind"] == "NOTE_ADDED" for line in p.read_text().splitlines())
+
+
+# --- review fixes (PR #3) ---------------------------------------------------------------------
+
+def test_failed_fsync_makes_the_writer_unusable_until_reopened(tmp_path, monkeypatch):
+    from cityflo_triage.audit import AuditError
+    p = tmp_path / "a.jsonl"
+    log = AuditLog(p)
+    log.append(EventKind.NOTE_ADDED, {"i": 0}, "TCK-1", actor="agent.a")
+    real, fail = os.fsync, [True]
+
+    def flaky(fd):
+        if fail:
+            fail.pop()
+            raise OSError("disk error")
+        return real(fd)
+    monkeypatch.setattr(os, "fsync", flaky)
+    with pytest.raises(AuditError, match="uncertain"):
+        log.append(EventKind.NOTE_ADDED, {"i": 1}, "TCK-1", actor="agent.a")
+    with pytest.raises(AuditError, match="reopen"):  # no retry on stale counters
+        log.append(EventKind.NOTE_ADDED, {"i": 2}, "TCK-1", actor="agent.a")
+    log.close()
+    with AuditLog(p, recover=True) as again:  # reopening reloads the true state from disk
+        again.append(EventKind.NOTE_ADDED, {"i": 2}, "TCK-1", actor="agent.a")
+    assert [r["seq"] for r in read_log(p)] == [1, 2, 3] and verify_chain(p)[0]
+
+
+def test_recovery_interrupted_before_its_record_is_completed_on_next_open(tmp_path, monkeypatch):
+    p = tmp_path / "a.jsonl"
+    torn = three_notes(p)[:-25]
+    p.write_bytes(torn)
+    tail = torn[torn.rfind(b"\n") + 1:]
+    real_append = AuditLog._append
+
+    def crash(self, kind, *a, **kw):
+        if kind is EventKind.LOG_RECOVERED:
+            raise KeyboardInterrupt("crash after the cut, before LOG_RECOVERED")
+        return real_append(self, kind, *a, **kw)
+    monkeypatch.setattr(AuditLog, "_append", crash)
+    with pytest.raises(KeyboardInterrupt):
+        AuditLog(p, recover=True)
+    monkeypatch.setattr(AuditLog, "_append", real_append)
+    assert verify_chain(p) == (True, "2 records intact")  # looks intact: the gap Codex found
+    with pytest.raises(IncompleteRecordError):  # an unrecorded recovery file blocks a plain open
+        AuditLog(p)
+    with AuditLog(p, recover=True) as log:
+        rec = log.recovery
+        assert rec["payload"]["action"] == "recovery_completed_after_interruption"
+        assert rec["payload"]["sha256"] == hashlib.sha256(tail).hexdigest()
+        assert (tmp_path / rec["payload"]["recovery_file"]).read_bytes() == tail
+    with AuditLog(p, recover=True) as log:  # recorded once, not on every open
+        assert log.recovery is None
+    assert verify_chain(p) == (True, "3 records intact")
+
+
+def test_close_waits_for_an_in_flight_append(tmp_path, monkeypatch):
+    import threading
+    import time
+    p = tmp_path / "a.jsonl"
+    log = AuditLog(p)
+    log.append(EventKind.NOTE_ADDED, {"i": 0}, "TCK-1", actor="agent.a")
+    entered, release, real = threading.Event(), threading.Event(), os.fsync
+
+    def slow(fd):
+        if threading.current_thread().name == "writer":
+            entered.set()
+            release.wait(5)
+        return real(fd)
+    monkeypatch.setattr(os, "fsync", slow)
+    writer = threading.Thread(name="writer",
+                              target=lambda: log.append(EventKind.NOTE_ADDED, {"i": 1}, "TCK-1", actor="agent.a"))
+    writer.start()
+    assert entered.wait(5)
+    closer = threading.Thread(target=log.close)
+    closer.start()
+    time.sleep(0.2)
+    assert closer.is_alive()  # the writer lock is held until the append finishes
+    with pytest.raises(LogLockedError):
+        AuditLog(p)
+    release.set()
+    writer.join(5)
+    closer.join(5)
+    with AuditLog(p) as again:
+        again.append(EventKind.NOTE_ADDED, {"i": 2}, "TCK-1", actor="agent.b")
+    assert [r["seq"] for r in read_log(p)] == [1, 2, 3] and verify_chain(p)[0]

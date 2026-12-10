@@ -15,6 +15,13 @@ Reliability (docs/ui-plan.md U0.3):
   recovery file next to the log, cuts the log back to the last complete record and appends a
   LOG_RECOVERED event describing what happened. Without `recover`, opening refuses. Corruption
   anywhere else is not auto-repaired: the log refuses to open.
+- the `.partial` recovery file is written and synced before the log is cut, so it is the durable
+  marker of a recovery: on every open, a recovery file no LOG_RECOVERED event refers to (a crash
+  interrupted the recovery) is recorded then. Without `recover`, opening refuses.
+- a write whose outcome is uncertain (any error once writing starts, e.g. a failed fsync) makes
+  the writer unusable: later appends raise until the log is reopened, which reloads the true
+  state from disk instead of reusing stale counters.
+- close() waits for an in-flight append before releasing the writer lock.
 """
 from __future__ import annotations
 
@@ -115,8 +122,9 @@ class CorruptLogError(AuditError):
 class IncompleteRecordError(AuditError):
     """The log ends in a partial record (a write was interrupted)."""
 
-    def __init__(self, path: Path, offset: int, length: int):
-        super().__init__(f"{path.name}: incomplete final record at byte {offset} ({length} bytes)")
+    def __init__(self, path: Path, offset: int, length: int, detail: str = ""):
+        super().__init__(f"{path.name}: " + (detail or f"incomplete final record at byte {offset} ({length} bytes)")
+                         + "; open with recover=True to recover it auditably")
         self.offset, self.length = offset, length
 
 
@@ -172,6 +180,8 @@ class AuditLog:
         self._lock = threading.Lock()  # seq and prev_hash live in memory: one append at a time
         self._prev, self._seq = GENESIS, 0
         self.recovery: dict | None = None  # the LOG_RECOVERED record, if opening recovered the log
+        self._broken: str | None = None  # set when a write's outcome is uncertain
+        self._referenced: set[str] = set()  # recovery files already recorded in the log
         self._lockfh = _acquire(path)
         try:
             if path.exists():
@@ -181,9 +191,13 @@ class AuditLog:
             raise
 
     def close(self) -> None:
-        fh, self._lockfh = getattr(self, "_lockfh", None), None
-        if fh is not None:
-            fh.close()  # releases the flock
+        lock = getattr(self, "_lock", None)
+        if lock is None:
+            return
+        with lock:  # never release the writer lock under an in-flight append
+            fh, self._lockfh = getattr(self, "_lockfh", None), None
+            if fh is not None:
+                fh.close()  # releases the flock
 
     def __enter__(self) -> "AuditLog":
         return self
@@ -198,11 +212,23 @@ class AuditLog:
         complete, tail = _split(self.path.read_bytes())
         for rec in _parse(self.path, complete):
             self._prev, self._seq = rec["hash"], rec["seq"]
-        if not tail:
-            return
-        if not recover:
-            raise IncompleteRecordError(self.path, len(complete), len(tail))
-        self._recover(complete, tail)
+            if rec.get("kind") == EventKind.LOG_RECOVERED.value and rec["payload"].get("recovery_file"):
+                self._referenced.add(rec["payload"]["recovery_file"])
+        if tail:
+            if not recover:
+                raise IncompleteRecordError(self.path, len(complete), len(tail))
+            self._recover(complete, tail)
+        orphans = sorted(f for f in self.path.parent.glob(f"{self.path.name}.recovered-*.partial")
+                         if f.name not in self._referenced)
+        if orphans and not recover:
+            raise IncompleteRecordError(self.path, len(complete), 0,
+                                        f"recovery file {orphans[0].name} is not recorded in the log")
+        for f in orphans:  # a crash interrupted an earlier recovery after the cut
+            data = f.read_bytes()
+            self.recovery = self._append(EventKind.LOG_RECOVERED, {
+                "action": "recovery_completed_after_interruption", "recovery_file": f.name,
+                "length": len(data), "sha256": hashlib.sha256(data).hexdigest()}, None, "system", None)
+            self._referenced.add(f.name)
 
     def _recover(self, complete: bytes, tail: bytes) -> None:
         offset, digest = len(complete), hashlib.sha256(tail).hexdigest()
@@ -236,6 +262,8 @@ class AuditLog:
             payload = {"action": "torn_record_preserved", "offset": offset, "length": len(tail), "sha256": digest,
                        "recovery_file": keep.name, "last_complete_seq": self._seq}
         self.recovery = self._append(EventKind.LOG_RECOVERED, payload, None, "system", None)
+        if payload.get("recovery_file"):
+            self._referenced.add(payload["recovery_file"])
 
     def append(self, kind: EventKind, payload: dict, ticket_id: str | None = None, actor: str = "system",
                at: datetime | None = None) -> dict:
@@ -244,20 +272,28 @@ class AuditLog:
 
     def _append(self, kind: EventKind, payload: dict, ticket_id: str | None, actor: str,
                 at: datetime | None) -> dict:
+        if self._lockfh is None:
+            raise AuditError(f"{self.path.name} is closed")
+        if self._broken:
+            raise AuditError(f"{self.path.name}: {self._broken}; reopen the log before writing again")
         at = (at or datetime.now(timezone.utc)).astimezone(timezone.utc)
         body = {"seq": self._seq + 1, "at": at.isoformat(), "kind": kind.value,
                 "ticket_id": ticket_id, "actor": actor, "payload": _plain(payload), "prev_hash": self._prev}
         rec = {**body, "hash": _digest(body)}
-        if self._lockfh is None:
-            raise AuditError(f"{self.path.name} is closed")
+        line = json.dumps(rec, ensure_ascii=False, sort_keys=True, allow_nan=False) + "\n"  # may raise: nothing written
         new = not self.path.exists()
-        with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(rec, ensure_ascii=False, sort_keys=True, allow_nan=False) + "\n")
-            fh.flush()
-            os.fsync(fh.fileno())  # durable before the caller is told it happened
-        if new:
-            os.chmod(self.path, 0o600)  # contains rider PII
-            _fsync_dir(self.path.parent)
+        try:
+            with self.path.open("a", encoding="utf-8") as fh:
+                fh.write(line)
+                fh.flush()
+                os.fsync(fh.fileno())  # durable before the caller is told it happened
+            if new:
+                os.chmod(self.path, 0o600)  # contains rider PII
+                _fsync_dir(self.path.parent)
+        except BaseException as e:
+            # The record may or may not be on disk: never write again on these in-memory counters.
+            self._broken = f"outcome of record seq {rec['seq']} is uncertain ({e.__class__.__name__}: {e})"
+            raise AuditError(f"{self.path.name}: {self._broken}; reopen the log before writing again") from e
         self._prev, self._seq = rec["hash"], rec["seq"]
         return rec
 
