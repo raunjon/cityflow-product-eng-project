@@ -21,6 +21,7 @@ This is the user's usual workflow, minus Jira.
 | After the request | I **stop**. The user assesses Codex's findings. I change only what the user accepts, in new commits on the same branch. I resolve no findings on my own. |
 | History | No force-pushes, no rebases of pushed branches, no amended commits. The review and fix history stays as it happened. |
 | Merge | Only with the user's explicit approval, every time. |
+| How it's run | Step by step in the project skill `.claude/skills/running-a-ui-task` (start, build, PR, review rounds, merge, ledger on `master`). |
 
 ## 2. Proposed UI (approved)
 
