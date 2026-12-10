@@ -4,3 +4,5 @@ __pycache__/
 .env
 .env.*
 bundle/data/
+.venv/
+.pytest_cache/

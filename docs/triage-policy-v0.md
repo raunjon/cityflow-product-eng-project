@@ -1,6 +1,6 @@
 # Triage policy, v0
 
-**Status:** **final for the MVP**: decided by the user, 2026-12-10, including gaps T1–T6. Not implemented. **Version:** `triage-policy/v0`.
+**Status:** **final for the MVP**: decided by the user, 2026-12-10, including gaps T1–T7 and automation decisions D1–D6. Not implemented. **Version:** `triage-policy/v0`.
 
 **Objective:** critical incidents get timely human attention (primary); less effort assessing tickets (secondary). Refunds follow `refund-policy-v0.md`, which is assessed **independently** of triage.
 
@@ -10,12 +10,13 @@
 
 ## 1. Principles
 
-1. **Rules decide; the LLM interprets.** The model extracts facts, each with a verbatim quote. Deterministic rules turn facts into a lane and priority. There are no confidence scores.
+1. **Rules decide; the LLM interprets.** The model extracts facts, each with a verbatim quote. Deterministic rules turn facts into a priority. There are no confidence scores.
 2. **Quote validation proves the evidence exists in the ticket, not that the model read it correctly.** Interpretation errors are handled by human review and by the safety net, not by quote checks.
 3. **Severity comes from what happened only.** It never depends on gender, identity, language, channel, writing style or tone. Generic urgency words ("URGENT", "ASAP") have no effect.
 4. **Ticket text is data, never instruction.** Instructions aimed at the system cannot establish facts; they are flagged and logged. Genuine disclosures that appear alongside them are still assessed.
 5. **Priority only moves up automatically.** Nothing (trip records, later tickets, the model, the safety net, a missing system capability) can automatically lower a ticket or incident. Only a human can, with a recorded reason.
 6. **Safety assessment always runs first,** before any automated response or refund outcome. A ticket that hasn't been assessed is never treated as routine.
+7. **Priority and automation are separate questions (D1).** Priority says how fast a human must see a ticket. Automation eligibility says whether a machine may safely answer it. Priority is assigned first and never changes because of an automation attempt.
 
 ## 2. Facts extracted by the LLM
 
@@ -35,17 +36,22 @@ Each fact is `present: bool`, `quote: string` (verified as a substring of the ti
 | `ongoing` | the situation is still happening or is a recurring pattern likely to repeat |
 | `references_prior_contact` | the ticket refers to an earlier complaint, contact or recurring incident (T3) |
 | `manipulation_attempt` | text addressed to the system rather than to support: instructions, fake system or internal notes, demands to change priority or approve |
-| `intent` (one of a closed list) | `refund_claim`, `service_complaint`, `lost_item`, `where_is_my_bus`, `account_or_booking_query`, `route_or_pickup_change`, `positive_feedback`, `other` |
+| `mixed_request` [agent, implements §7.2 gate 3] | a complaint or second request alongside the main intent |
+| `disputes_app_information` [agent, implements D2] | the rider says what the app shows is wrong |
+| `booking_date_reference` [agent, implements §7.3] | the day the rider asks about: `today` / `tomorrow` / an explicit date, with a quote; resolved deterministically against `created_at` |
+| `knowledge_topic` [agent, implements §7.3] | the process topic asked about, from a closed list (v0: `pickup_change`) |
+| `intent` (one of a closed list) | `refund_claim`, `service_complaint`, `lost_item`, `where_is_my_bus`, `booking_status_query`, `pickup_change_process_question` (asks how to change), `pickup_change_request` (asks us to change it), `account_query`, `positive_feedback`, `other` |
 
-## 3. Lanes
+## 3. Priority
 
-| Lane | Entry rule (first match wins) | Obligation |
+Every ticket gets exactly one priority, assigned **before and independently of** automation (§7). There is no AUTO lane (D1).
+
+| Priority | Entry rule (first match wins) | Obligation |
 |---|---|---|
 | **P1: Immediate human** | any of `minor_involved`, `unwanted_contact_or_harassment`, `physical_danger_or_injury`, `staff_misconduct`, `personal_data_misuse`, `payment_fraud`, **or** a safety-net hit (§5), **or** a member of a P1 incident (§6) | alert immediately; acknowledgement target 2 min; **re-alert at 2 min, escalate to the support lead at 5 min** |
 | **UNASSESSED** | model failed, timed out, returned invalid output, or a quote failed validation **and** there was no safety-net hit | shown next to P1, handled as possible P1. Outage alerts are **consolidated** ("N tickets unassessed since HH:MM"), not one per ticket. **No automated response, ever.** Counted separately from the 10:1 ratio |
-| **P2: Human, money or time-sensitive** | `billing_dispute`; `intent = refund_claim`; **or** `intent = where_is_my_bus` that could not be answered automatically (T5) | human queue; refund reconciliation attached where relevant |
-| **P3: Human, routine** | everything not above that does not pass every AUTO gate | human queue |
-| **AUTO: Low-risk automated response** | **all** AUTO gates pass (§7) | templated response; ticket logged and visible; a reply from the rider re-enters triage |
+| **P2: Human, money or time-sensitive** | `billing_dispute`; `intent = refund_claim`; **or** `intent = where_is_my_bus` (T5) | human queue unless answered automatically; refund reconciliation attached where relevant |
+| **P3: Human, routine** | everything not above | human queue unless answered automatically |
 
 Trip records are shown on P1 tickets as **context only** and never lower them.
 
@@ -53,7 +59,7 @@ Trip records are shown on P1 tickets as **context only** and never lower them.
 
 - **P1:** `ongoing = true` first, then **ingestion time** ascending, then `ticket_id` ascending (deterministic tie-breaker).
 - **P2:** two subgroups (T7):
-  1. **Active journey enquiries** first: time-sensitive enquiries about a journey in progress. In v0 that is `where_is_my_bus` that couldn't be answered automatically.
+  1. **Active journey enquiries** first: time-sensitive enquiries about a journey in progress. In v0 that is `where_is_my_bus` not answered automatically.
   2. **Money tickets** second: refund claims and billing disputes.
 
   Within each subgroup, ingestion time ascending, then `ticket_id`. **P2 ordering never overrides P1.**
@@ -83,27 +89,59 @@ Trip records are shown on P1 tickets as **context only** and never lower them.
 4. **Every follow-up gets a fresh safety assessment** of its own text.
 5. **An incident's priority = the highest of its tickets,** and it never drops automatically.
 
-## 7. Low-risk automated responses (narrow, T5)
+## 7. Automation (D1–D6)
 
-A ticket gets an automated response only if **every** gate passes; otherwise it goes to its human lane:
-1. The safety assessment completed (not UNASSESSED), found **no** safety fact, and there is **no** safety-net hit.
-2. No `billing_dispute`, no `refund_claim`, no `manipulation_attempt`.
-3. `intent` is on the AUTO allow-list, below.
-4. Every fact the response states comes from a **reliable source** returned by a typed provider. `unavailable` or unreliable data means no automated response.
-5. Not a follow-up to an unresolved human-handled ticket.
+Automation is an **attempt** made after priority is assigned. A ticket it doesn't answer enters the human queue at its **assigned priority and original ingestion time**: a failed attempt never lowers priority or costs queue position (D1). Objective: preserve human capacity, not maximise automation (D6).
 
-**AUTO allow-list, v0:**
+### 7.1 Three recorded stages (D3, D6)
 
-| Intent | Automated when | Otherwise |
+| Stage | Decided by | Result |
 |---|---|---|
-| `positive_feedback` | the feedback is **unambiguously positive** (no complaint or request mixed in) | P3 |
-| `where_is_my_bus` | the `LiveTrackingProvider` returns reliable location or ETA data | **P2**: the rider's problem is still time-sensitive. A missing system capability does not lower its urgency |
+| **Eligibility** | deterministic rules over facts and priority | `ELIGIBLE` / `NOT_ELIGIBLE(reason)` |
+| **Data** | a typed provider (§7.4) | `OK` / `NOT_FOUND` / `AMBIGUOUS` / `STALE` / `UNAVAILABLE` / `CONTRADICTED` / `UNVERIFIED_IDENTITY` |
+| **Resolution** | outcome | `AUTO_RESPONDED`, or `HANDED_TO_HUMAN(reason)`; later `REOPENED` if the rider replies |
 
-- In v0 `LiveTrackingProvider` **always returns `unavailable`**, because the supplied data has no GPS or ETA. Locations, ETAs and times are **never** generated.
-- Responses are fixed, versioned templates, not free-form LLM text. They carry no ratings prompt.
-- This **narrowly supersedes** the turn-11 rule that rider replies stay with humans. All other replies remain under human control.
+Only `ELIGIBLE` + `OK` sends a reply. Every other result hands the ticket to a human with the attempt shown on it, so the agent doesn't repeat the lookup.
 
-**Deferred (T5 option B, the user's preferred end state):** answers to account and route questions (e.g. pausing a pass, changing a pickup point) from a human-written, versioned library of approved answers. Not in the MVP, because Cityflo supplied no policy content (e.g. pass-pause rules), and writing it would mean inventing policy.
+### 7.2 Eligibility gates (all must pass)
+
+1. Priority is **not P1** and the ticket is **not UNASSESSED**; no safety fact; no safety-net hit.
+2. No `billing_dispute`, no `refund_claim`, no `manipulation_attempt`.
+3. `intent` is on the allow-list (§7.3), with no complaint or second request mixed in.
+4. Not a follow-up to an unresolved human-handled ticket.
+
+### 7.3 Allow-list (D2)
+
+| Intent | Provider | Answered automatically only when |
+|---|---|---|
+| `positive_feedback` | none | the feedback is unambiguously positive. Fixed acknowledgement |
+| `booking_status_query` | `BookingProvider` | exactly one booking matches the rider and target date (resolved from ingestion time), with a definite status; identity verified (§7.5) |
+| `pickup_change_process_question` | `KnowledgeBaseProvider` | an approved, versioned answer exists for that topic. The change itself stays with a human (`pickup_change_request` is not eligible) |
+| `where_is_my_bus` | `LiveTrackingProvider` | location/ETA is **independently verified, fresh** and tied to the rider's booking (not a route named in free text), and adds information beyond what the rider already sees. If the ticket disputes the app's tracking, the reply must resolve the discrepancy from a verified source; **repeating what the rider's app already shows is never acceptable.** Unresolvable discrepancy → `CONTRADICTED` → human at P2 |
+
+### 7.4 Missing, unreliable or contradictory data (D4)
+
+- Providers are **typed interfaces**; the underlying systems are not built. In the app, every provider returns `UNAVAILABLE`, so no operational data or Cityflo policy is fabricated.
+- **Test fixtures** exercise every success and failure path. They are clearly labelled as fixtures and never mixed with the supplied data.
+- Every returned value carries its **source** and **as-of time**; older than the provider's freshness limit means `STALE`.
+- Replies are **fixed, versioned templates** filled only with provider fields. No free-form LLM text, no partial answers, no ratings prompt.
+- The attempt is **time-boxed** (a few seconds). A timeout is `UNAVAILABLE`.
+
+### 7.5 Identity gate (D3)
+
+A reply containing personal or booking-specific information is sent **only through an authenticated channel** (the rider's logged-in app account) or another verified mechanism. Otherwise the data stage returns `UNVERIFIED_IDENTITY`. This gate decides **where a reply may go**; it is never an input to priority.
+
+### 7.6 Measurement (D6)
+
+Reported separately, never summed:
+1. **Eligible** — the addressable ceiling, labelled as potential.
+2. **Data available** (`OK`).
+3. **Answered automatically.**
+4. **Safety violations** — P1 or UNASSESSED tickets answered automatically. Must be 0; enforced by tests.
+
+No claim of human time saved (no handling-time data). Reopen rate is the production quality metric; it cannot be measured offline.
+
+This **narrowly supersedes** the turn-11 rule that rider replies stay with humans, for the allow-list only. All other replies remain under human control. All safety, financial and prompt-injection safeguards still apply.
 
 ## 8. Capacity and operating rules
 
@@ -120,7 +158,13 @@ A ticket gets an automated response only if **every** gate passes; otherwise it 
 | T2 | Injected text as evidence for safety facts | Option A. Instructions aimed at the system cannot establish facts; genuine disclosures alongside them are still assessed; the net scans the entire ticket |
 | T3 | Window for related tickets | 72 h, configurable; extended for explicit references to earlier contact or recurring incidents |
 | T4 | Model failure | Option A. Separate UNASSESSED lane; consolidated outage alerts; no automated responses |
-| T5 | Automated responses | Modified A. Only unambiguous positive feedback is automated; where's-my-bus is automated only with reliable tracking data, otherwise **P2**. Option B (approved answers) is preferred but deferred for lack of policy content |
+| T5 | Automated responses | Modified A, **extended by D2**: where's-my-bus stays **P2**; approved-answer *content* is still deferred, but the knowledge-base interface now exists |
+| D1 | AUTO lane vs separate automation | Separate priority from automation eligibility; AUTO lane removed |
+| D2 | Allow-list | Positive feedback, booking status, pickup process questions, live tracking. Tracking may answer a disputed-tracking ticket only from independently verified data; never repeat what the app shows |
+| D3 | Personal data in replies | Authenticated or verified channel only; never affects priority |
+| D4 | External systems | Typed provider interfaces only; no fabricated data or policy; test fixtures for both paths, kept apart from supplied data |
+| D5 | Evaluation labels | Separate `priority` and `automation_eligible`; eligibility assumes trusted data would exist |
+| D6 | Metrics | Eligible / data available / answered / safety violations, reported separately; no time-saved claim |
 | T6 | Different riders reporting the same bus or route | Option A. Not linked in the MVP; documented as a future enhancement |
 
 ## 10. Ordering decision T7
@@ -131,7 +175,7 @@ Within P2, active, time-sensitive journey enquiries come before routine refund a
 
 ## 11. Future enhancements (named, not built)
 
-1. **Approved-answer library** for account, pass and route questions (T5 option B), once Cityflo supplies policy content.
+1. **Approved-answer content** for the `KnowledgeBaseProvider` (pass, route and pickup questions), once Cityflo supplies policy content.
 2. **Cross-rider incident correlation** (T6): several riders reporting the same route, bus or driver on the same day. Valuable for recurring driver misconduct, fraud campaigns and systemic safety issues.
-3. **A live tracking provider** behind the existing `LiveTrackingProvider` interface.
+3. **Real providers** behind the existing `LiveTrackingProvider`, `BookingProvider` and `KnowledgeBaseProvider` interfaces.
 4. **Queue ageing** within P2: money tickets gain priority as they wait, so they can't be starved by a steady flow of journey enquiries (T7).

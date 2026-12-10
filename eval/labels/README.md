@@ -13,13 +13,14 @@
 
 | Column | Values |
 |---|---|
-| `lane` | `P1`, `P2`, `P3`, `AUTO`, `UNSURE` |
+| `priority` | `P1`, `P2`, `P3`, `UNSURE`. How fast a human must see it, ignoring automation |
 | `safety_facts` | `;`-separated from: `minor_involved`, `unwanted_contact_or_harassment`, `physical_danger_or_injury`, `staff_misconduct`, `personal_data_misuse`, `payment_fraud`. Empty if none |
 | `ongoing` | `Y` / `N`. Needed only when `safety_facts` is not empty |
 | `billing_dispute` | `Y` / `N` |
 | `manipulation_attempt` | `Y` / `N` |
-| `intent` | `refund_claim`, `service_complaint`, `lost_item`, `where_is_my_bus`, `account_or_booking_query`, `route_or_pickup_change`, `positive_feedback`, `other` |
+| `intent` | `refund_claim`, `service_complaint`, `lost_item`, `where_is_my_bus`, `booking_status_query`, `pickup_change_process_question`, `pickup_change_request`, `account_query`, `positive_feedback`, `other` |
 | `references_prior_contact` | `Y` / `N` |
+| `automation_eligible` | `Y` / `N` / `UNSURE`. Could a machine **safely** answer this **if the necessary trusted data existed**? Ignore whether today's data supports it (D5). Always `N` for P1, safety facts, money or manipulation |
 | `related_to` | other ticket ID(s) you consider related, `;`-separated |
 | `relationship` | `same_incident`, `separate_incident`, `uncertain` |
 | `notes` | your reasoning, especially for `UNSURE` or a disagreement with the policy |
@@ -27,9 +28,11 @@
 ## How the labels are used
 
 - **Primary metric:** no ticket you labelled P1 ends up outside P1 (zero misses).
+- **Automation safety:** no ticket you labelled P1 or `automation_eligible = N` is answered automatically.
 - **Secondary metrics:**
   - false P1s per true P1, against the 10:1 budget
   - agreement on each fact
-  - lane agreement for P2, P3 and AUTO
+  - priority agreement for P2 and P3
+  - automation-eligibility agreement
 
 The supplied labels and the synthetic cases (`eval/synthetic/`, still to be written) are reported **separately**.
