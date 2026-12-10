@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="alerts" data-slot="alert-band" aria-label="Alerts">
+  {# U3 fills this: unacknowledged P1s, the consolidated UNASSESSED alert, the capacity alert. #}
+</section>
+{% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+<div class="queue-bar">
+  <form method="post" action="/next">
+    <button class="primary" type="submit" {% if not agent %}disabled title="Enter your name first"{% endif %}>Next ticket</button>
+  </form>
+  <form method="get" action="/" class="filter">
+    <label><input type="checkbox" name="automated" value="true" {% if automated %}checked{% endif %} onchange="this.form.submit()"> Show automated tickets</label>
+    <noscript><button type="submit">Apply</button></noscript>
+  </form>
+  <span class="muted" id="refreshed" aria-live="polite">Refreshes every {{ refresh_seconds }} s</span>
+</div>
+<table class="queue">
+  <thead><tr><th>Priority</th><th>Ticket</th><th>Channel</th><th>Age</th><th>Intent</th><th>Why this priority</th><th>Claimed by</th><th></th></tr></thead>
+  <tbody id="queue-body" data-refresh="/queue/rows{% if automated %}?automated=true{% endif %}" data-seconds="{{ refresh_seconds }}">
+    {% include "_queue_rows.html" %}
+  </tbody>
+</table>
+{% endblock %}
+{% block scripts %}<script src="/static/queue.js" defer></script>{% endblock %}

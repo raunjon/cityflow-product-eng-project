@@ -1,0 +1,18 @@
+{% for r in rows %}
+<tr class="prio-{{ r.priority|lower }}{% if r.claimed_by %} claimed{% endif %}" data-ticket="{{ r.ticket_id }}">
+  <td><span class="prio">{{ r.priority }}</span>{% if r.overridden %} <span class="was">was {{ r.assessed_priority }}</span>{% endif %}</td>
+  <td><a href="/tickets/{{ r.ticket_id }}">{{ r.ticket_id }}</a></td>
+  <td>{{ r.channel }}</td>
+  <td class="num">{{ r.age }}</td>
+  <td>{{ r.intent }}</td>
+  <td class="reason">{{ r.reason }}</td>
+  <td class="owner">{% if r.claimed_by %}{{ r.claimed_by }}{% else %}<span class="muted">unclaimed</span>{% endif %}</td>
+  <td class="badges">
+    {%- if r.automated %}<span class="badge">automated</span>{% endif -%}
+    {%- if r.refund %}<span class="badge">refund</span>{% endif -%}
+    {%- if r.incident_id %}<span class="badge" title="Grouped incident">{{ r.incident_id }}</span>{% endif -%}
+  </td>
+</tr>
+{% else %}
+<tr><td colspan="8" class="empty">Nothing in the queue.</td></tr>
+{% endfor %}
