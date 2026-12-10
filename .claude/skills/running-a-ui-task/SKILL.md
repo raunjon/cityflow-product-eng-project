@@ -77,6 +77,7 @@ This repo's rules come from `docs/ui-plan.md` §1 and the ledger. Where the user
        print(i,u[:8],repr(t[:80])) if not t.startswith('<task-notification>') else None"
    ```
    The session log is `~/.claude/projects/-Users-raunakjoneja-Documents-Work-Projects-cityflo-takehome/<session id>.jsonl`.
+   A rewound or resumed conversation continues in a new log file: find it with `ls -t` on that folder, and give its entries `"session": "<session id>"` so the checker reads them from that log.
 3. Append to `decisions.jsonl`, one entry for each of: the task start, every decision the user made along the way (quote their words), each review round, the merge. Fields: `decision`, `quote` (verbatim), `anchor` ("turn N"), `message_uuid_prefix`, `origin`, `status`. If a recommendation was the agent's, `origin` says so.
 4. `docs/ui-plan.md`: §7 merged (sha), §5 graph, dependants now branch from `master`, critical path.
 5. `python3 scripts/check_decisions.py <session.jsonl> decisions.jsonl` → 0 failures; full suite; one commit; `git push origin master`.

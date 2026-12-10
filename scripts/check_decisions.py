@@ -9,6 +9,10 @@ For each ledger line, checks that:
 reminders and other non-human entries are not counted.
 
 Usage: python3 scripts/check_decisions.py <session.jsonl> [decisions.jsonl]
+
+An entry with a `session` field (a session id) is checked against `<session>.jsonl` in the same
+directory as the given log: a conversation rewound or resumed in the app continues in a new log
+file. Entries without it are checked against the given log.
 Exits non-zero on any mismatch. Stdlib only.
 """
 import json
@@ -57,12 +61,17 @@ def main() -> int:
         return 2
     log = Path(sys.argv[1])
     ledger = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parent.parent / "decisions.jsonl"
-    msgs = human_messages(log)
+    logs = {log.stem: human_messages(log)}
     bad = 0
     for i, line in enumerate(ledger.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
         e = json.loads(line)
+        session = e.get("session", log.stem)
+        if session not in logs:
+            other = log.parent / f"{session}.jsonl"
+            logs[session] = human_messages(other) if other.exists() else []
+        msgs = logs[session]
         try:
             n = int(e["anchor"].split()[-1])
             uuid, text = msgs[n - 1]
@@ -78,7 +87,7 @@ def main() -> int:
             bad += 1
         print(f"{status} line {i:>2} {e['anchor']:<8} quote={'ok' if ok_quote else 'NOT FOUND'} "
               f"uuid={'ok' if ok_uuid else 'MISMATCH'}  {e['decision'][:70]}")
-    print(f"\n{len(msgs)} human messages in log; {bad} failure(s)")
+    print(f"\n{sum(map(len, logs.values()))} human messages in {len(logs)} log(s); {bad} failure(s)")
     return 1 if bad else 0
 
 
