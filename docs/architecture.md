@@ -4,7 +4,7 @@
 
 ## Stack [agent default]
 
-- **Python 3.13** (Homebrew 3.14 has a broken pyexpat on this machine), standard-library dataclasses and `typing.Protocol` for every contract. No ORM, no database: the inputs are two files, and state is an append-only JSONL audit log.
+- **Python 3.13** (Homebrew 3.14 has a broken pyexpat on this machine), standard-library dataclasses and `typing.Protocol` for every contract. No ORM, no database: the inputs are two files, and state is an append-only JSONL audit log. Kept deliberately for the assignment (user decision, 2026-12-10): one server process serves several agents; identity is self-declared; see `docs/future-improvements.md`.
 - **FastAPI + Jinja2**, server-rendered: one queue page and one ticket page, plus a JSON API with the same contracts. No front-end build step.
 - **Claude via the Anthropic SDK** for fact extraction and relationship judgements only.
 - **pytest** for tests.

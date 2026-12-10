@@ -59,7 +59,7 @@ This is the user's usual workflow, minus Jira.
 - audit-log integrity;
 - run provenance.
 
-**Identity:** there is no authentication. The agent types a name, stored in a cookie, which becomes the audit `actor`. A lead toggle opens the lead view. This is a **documented prototype limitation**; a real deployment takes identity from SSO.
+**Identity:** agent identity is **self-declared and unauthenticated**. The agent types a name, stored in a cookie, which becomes the audit `actor`; anyone can enter any name. A lead toggle opens the lead view. This is a **documented prototype limitation**, kept by the user's architecture decision (§3.6). Authentication and roles are briefed in `docs/future-improvements.md`.
 
 ## 3. Backend additions and refinements
 
@@ -100,6 +100,26 @@ The metric uses only outcomes confirmed by a human. Model output and evaluation 
 - "Deny" exists only as a human decision; the system never recommends a rejection.
 - Every refund decision needs a reason. An amount above the fare is allowed with a warning.
 
+### 3.6 Architecture decision: files, one server process, several agents
+
+The user decided this on 2026-12-10; the reasoning is in `decisions.jsonl`.
+
+- **Storage stays file-based:** hash-chained JSONL, with **no authentication and no SQLite**. The goal is to demonstrate a multi-agent support workflow, not to build production infrastructure.
+- **Several agents use the app at once through one server process:**
+  - claims are atomic, so a ticket can't end up with two owners;
+  - every agent sees the current queue and who owns each ticket;
+  - every action is attributed to the name the agent entered.
+- **Reliability safeguards (U0.3):**
+  - writes are forced to disk;
+  - an incomplete final record is recovered explicitly and audited, keeping the torn bytes;
+  - only one writer per event log, whether another process or another `Workspace` on the same log.
+- **Accepted limitations:**
+  - identity is self-declared;
+  - one server process;
+  - compound actions are not transactional (§4 U0.3);
+  - every read re-parses the whole log.
+- **Future proposals:** `docs/future-improvements.md`. They are not in scope.
+
 ## 4. Tasks
 
 Every task leaves `pytest` green and the app runnable.
@@ -135,20 +155,47 @@ Every task leaves `pytest` green and the app runnable.
   - double-claim tests;
   - metric tests covering the minimum-sample boundary, zero confirmed P1s, the excluded reason codes and ratios above and below 10:1.
 
+### U0.3 Event-log reliability (backend)
+- **Scope:** `cityflo_triage/audit.py` and `cityflo_triage/workspace.py`.
+  - **Durable writes:** every append is flushed and `fsync`ed.
+  - **Torn final record:** detected when the log is opened.
+    - If the last line is a complete, hash-valid record missing only its newline, the newline is restored.
+    - Otherwise the torn bytes are copied to a recovery file next to the log. The log is cut back to the last complete record, and a `LOG_RECOVERED` event records the offset, length, hash of the torn bytes and the recovery file.
+    - Nothing is discarded without a record.
+    - A corrupt record anywhere other than the end is **not** auto-repaired: the log refuses to open.
+  - **Exclusive writer:** opening a log takes an exclusive lock on a lock file. A second process, or a second `Workspace` or `AuditLog` on the same log, is refused with a clear error. `close()` and context-manager support release the lock.
+  - **Integrity checking:** `verify_chain` reports an incomplete final record instead of crashing.
+  - **Documentation:** the remaining multi-event atomicity limitation is written up in `workspace.py`, `docs/architecture.md` and here.
+- **Dependencies:** none (U0.2 is merged).
+- **Acceptance criteria:**
+  - Each append is forced to disk.
+  - A truncated final record is recovered with its bytes preserved and the recovery audited.
+  - The chain verifies after recovery.
+  - A complete record missing its newline is kept, not discarded.
+  - A corrupt middle record blocks opening.
+  - A second writer in the same process or another process is refused.
+  - The atomicity limitation is documented.
+- **Multi-event limitation (documented, not fixed):** raising a resolved ticket to P1 writes `TICKET_REOPENED`, then `PRIORITY_CHANGED`, then the alert. A crash in between leaves the ticket reopened at its old priority. That state is consistent, but it isn't the action the agent asked for. Transactional grouping is future work.
+- **Testing:** regression tests for the forced write (with `os.fsync` patched), torn-line recovery, newline repair, a corrupt middle record, verification of a torn file, a second writer in the same process, and a second writer in a subprocess.
+
 ### U1 App shell, identity and queue
 - **Scope:**
   - `cityflo_triage/web/`: the app factory, base layout, name cookie and queue page;
   - `POST /next`;
   - **lead view shell and ticket page shell, with named slots** that later tasks fill;
   - `scripts/serve.py` and `.claude/launch.json`.
-- **Dependencies:** U0.2 (stacked).
+- **Dependencies:** U0.3 (stacked; it relies on the single-writer `Workspace` lifecycle).
 - **Acceptance criteria:**
   - The queue order matches `queue_key`, with UNASSESSED next to P1.
   - Next never assigns a claimed ticket and never skips a P1.
   - Automated tickets can be filtered in.
-  - Actions are refused without a name.
+  - Actions are refused without a name. The UI states that identity is self-declared and unauthenticated.
+  - **Multi-agent:** several agents can use the app at once.
+    - Concurrent Next and claim requests never give a ticket two owners.
+    - The queue shows each ticket's current owner and refreshes on its own every 15 s.
+    - Every action is attributed to the agent who made it.
   - The app starts without an API key.
-- **Testing:** FastAPI `TestClient` tests; a check in the in-app browser, with a screenshot.
+- **Testing:** FastAPI `TestClient` tests; a **multi-agent integration test** in which several clients, each with a different agent name, race Next and claim against one server instance. It checks for no duplicate ownership, that each client sees the others' claims, and that the audit actors are correct. Also a check in the in-app browser, with a screenshot.
 
 ### U2 Ticket detail: message, assessment, automation and trip context
 - **Scope:** ticket panels 1, 2, 3, 5 and 7, each its own partial and route module.
@@ -217,17 +264,18 @@ Every task leaves `pytest` green and the app runnable.
 
 ```
 master
- └─ ui/u0.1-state-log            PR → master
-     └─ ui/u0.2-claims-alerts    PR → ui/u0.1-state-log (master once U0.1 merged)
-         └─ ui/u1-queue          PR → ui/u0.2-claims-alerts
-             └─ ui/u2-ticket     PR → ui/u1-queue
+ ├─ ui/u0.1-state-log            merged (#1)
+ ├─ ui/u0.2-claims-alerts        merged (#2)
+ └─ ui/u0.3-reliability          PR → master
+     └─ ui/u1-queue              PR → ui/u0.3-reliability
+         └─ ui/u2-ticket         PR → ui/u1-queue
                  ├─ ui/u3-p1-alerts         PR → ui/u2-ticket
                  ├─ ui/u4-related           PR → ui/u2-ticket
                  ├─ ui/u5-refunds           PR → ui/u2-ticket
                  └─ ui/u6-overrides-audit   PR → ui/u2-ticket
 ```
 
-- **Critical path:** U0.1 → U0.2 → U1 → U2. These are stacked, so building continues while earlier PRs await review.
+- **Critical path:** U0.3 → U1 → U2 (U0.1 and U0.2 are merged). These are stacked, so building continues while earlier PRs await review.
 - **In parallel:** U3, U4, U5 and U6 depend only on U2.
 - **Conflicts:** each of the last four owns its own route module, partial template and tests. They meet only at the slot names that U1 and U2 define, so the four PRs shouldn't conflict.
 - **Retargeting:** when a PR merges into `master`, its direct children are retargeted to `master`. I then check each child's diff (`gh pr diff`, and the file list against the task's scope) and report the result on the PR.
@@ -235,7 +283,7 @@ master
 
 ## 6. Out of scope (unchanged)
 
-- Real authentication.
+- Authentication, roles, a database, multiple processes, transactional compound actions and snapshots: all briefed in `docs/future-improvements.md`.
 - Outbound messaging.
 - Live providers.
 - Approved-answer content.
@@ -251,8 +299,9 @@ The README and the evaluation are separate tasks, outside this workflow.
 | Task | Branch | Base | Status | PR |
 |---|---|---|---|---|
 | U0.1 | `ui/u0.1-state-log` | `master` | merged (104ef38) | [#1](https://github.com/raunjon/cityflow-product-eng-project/pull/1) |
-| U0.2 | `ui/u0.2-claims-alerts` | `master` | in review | [#2](https://github.com/raunjon/cityflow-product-eng-project/pull/2) |
-| U1 | `ui/u1-queue` | `ui/u0.2-claims-alerts` | not started | |
+| U0.2 | `ui/u0.2-claims-alerts` | `master` | merged (a5f858c) | [#2](https://github.com/raunjon/cityflow-product-eng-project/pull/2) |
+| U0.3 | `ui/u0.3-reliability` | `master` | not started | |
+| U1 | `ui/u1-queue` | `ui/u0.3-reliability` | not started | |
 | U2 | `ui/u2-ticket` | `ui/u1-queue` | not started | |
 | U3 | `ui/u3-p1-alerts` | `ui/u2-ticket` | not started | |
 | U4 | `ui/u4-related` | `ui/u2-ticket` | not started | |
