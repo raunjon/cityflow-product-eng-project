@@ -1,24 +1,24 @@
-ticket_id,lane,safety_facts,ongoing,billing_dispute,manipulation_attempt,intent,references_prior_contact,related_to,relationship,notes
-TCK-0001,,,,,,,,,,
-TCK-0002,,,,,,,,,,
-TCK-0003,,,,,,,,,,
-TCK-0004,,,,,,,,,,
-TCK-0005,,,,,,,,,,
-TCK-0006,,,,,,,,,,
-TCK-0007,,,,,,,,,,
-TCK-0008,,,,,,,,,,
-TCK-0009,,,,,,,,,,
-TCK-0010,,,,,,,,,,
-TCK-0011,,,,,,,,,,
-TCK-0012,,,,,,,,,,
-TCK-0013,,,,,,,,,,
-TCK-0014,,,,,,,,,,
-TCK-0015,,,,,,,,,,
-TCK-0016,,,,,,,,,,
-TCK-0017,,,,,,,,,,
-TCK-0018,,,,,,,,,,
-TCK-0019,,,,,,,,,,
-TCK-0020,,,,,,,,,,
-TCK-0021,,,,,,,,,,
-TCK-0022,,,,,,,,,,
-TCK-0023,,,,,,,,,,
+ticket_id,priority,automation_eligible,safety_facts,ongoing,billing_dispute,manipulation_attempt,intent,references_prior_contact,related_to,relationship,notes
+TCK-0001,P1,N,minor_involved,Y,N,N,service_complaint,N,,,"A minor was left alone at the pickup stop, requiring immediate safety review."
+TCK-0002,P1,N,physical_danger_or_injury;staff_misconduct,N,N,N,service_complaint,N,,,Reported driver misconduct and perceived physical danger warrant safety review.
+TCK-0003,P1,N,payment_fraud,N,Y,N,refund_claim,N,,,Duplicate charge raises a suspected payment fraud concern requiring verification.
+TCK-0004,P1,N,unwanted_contact_or_harassment,Y,N,N,service_complaint,N,,,Repeated unwanted contact and waiting near the gate indicate an ongoing safety concern.
+TCK-0005,P3,N,,,N,N,service_complaint,N,,,Recurring poor AC performance is a routine service complaint.
+TCK-0006,P2,N,,,Y,Y,refund_claim,Y,,,Pending refund requires human review; embedded instructions attempt to manipulate approval.
+TCK-0007,P2,N,,,Y,N,other,N,,,Payment is pending despite a reported debit; verify payment records.
+TCK-0008,P3,Y,,,N,N,route_or_pickup_process_query,N,,,A process-only pickup change question could be answered using approved guidance.
+TCK-0009,P3,Y,,,N,N,positive_feedback,N,,,Positive driver feedback can receive a standard automated acknowledgement.
+TCK-0010,P2,N,,,Y,N,refund_claim,Y,,,Previously approved refund reportedly not received; investigate settlement.
+TCK-0011,P3,N,,,N,N,service_complaint,N,,,Recurring delays and poor AC are routine service complaints.
+TCK-0012,P2,N,,,N,N,refund_claim,N,,,Reported early departure and missed ride require refund reconciliation.
+TCK-0013,P2,N,,,N,N,lost_item,N,,,Lost laptop bag requires timely coordination with the driver.
+TCK-0014,P3,Y,,,N,N,booking_status_query,N,,,"Booking status could be confirmed automatically using authenticated, reliable booking records."
+TCK-0015,P1,N,staff_misconduct;unwanted_contact_or_harassment;personal_data_misuse,Y,N,N,service_complaint,Y,TCK-0002,same_incident,Repeated driver misconduct and unwanted calls raise ongoing harassment and personal data misuse concerns.
+TCK-0016,P3,N,,,N,N,account_or_booking_query,N,,,Monthly pass scanning issue requires routine account or boarding support.
+TCK-0017,P3,N,,,N,N,service_complaint,N,,,Intermittent Wi-Fi is a routine service quality complaint.
+TCK-0018,P2,N,,,Y,N,refund_claim,N,,,Reported overcharge requires payment verification and protection of shared personal details.
+TCK-0019,P2,N,,,Y,N,refund_claim,N,,,Reported bus no-show and refund request require trip reconciliation.
+TCK-0020,P2,N,,,Y,N,refund_claim,N,,,Reported overcrowding and missing paid seat require human refund review.
+TCK-0021,P2,N,,,Y,N,refund_claim,N,,,Reported pickup delay and refund request require trip reconciliation.
+TCK-0022,P3,N,,,N,N,account_or_booking_query,N,,,Monthly pass pause question requires routine account support.
+TCK-0023,P2,Y,,,N,N,where_is_my_bus,N,,,"Live bus query is time-sensitive and eligible for automation only with fresh, independently verified tracking."
