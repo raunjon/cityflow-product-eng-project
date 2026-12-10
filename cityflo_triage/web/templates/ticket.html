@@ -32,5 +32,5 @@
 <section class="panel" data-slot="automation"><h2>Automation</h2>{% with view=views.automation %}{% include "panels/_automation.html" %}{% endwith %}</section>
 <section class="panel" data-slot="refund"><h2>Refund</h2>{% with view=views.refund %}{% include "panels/_refund.html" %}{% endwith %}</section>
 <section class="panel" data-slot="trip"><h2>Trip context</h2>{% with view=views.trip %}{% include "panels/_trip.html" %}{% endwith %}</section>
-<section class="panel" data-slot="timeline"><h2>Actions and audit timeline</h2><p class="muted">Shown in U3.</p></section>
+<section class="panel" data-slot="timeline"><h2>Actions and audit timeline</h2>{% with view=views.timeline %}{% include "panels/_timeline.html" %}{% endwith %}</section>
 {% endblock %}

@@ -8,7 +8,33 @@
 {% for e in escalations %}<tr><td><a href="{{ e.url }}">{{ e.ticket_id }}</a></td><td>{{ e.raised_local }} ({{ e.age_seconds // 60 }} min ago)</td><td>{{ e.escalated_local }}</td><td>{% if e.acknowledged_by %}{{ e.acknowledged_by }} at {{ e.acknowledged_local }}{% else %}<strong>not acknowledged</strong>{% endif %}</td><td>{{ e.claimed_by or "unclaimed" }}</td></tr>{% endfor %}
 </tbody></table>{% else %}<p class="muted">No open P1 has reached escalation.</p>{% endif %}
 </section>
-<section class="panel" data-slot="downgrades"><h2>Downgrades and false-escalation metric</h2><p class="muted">Shown in U6.</p></section>
-<section class="panel" data-slot="integrity"><h2>Audit-log integrity</h2><p class="muted">Shown in U6.</p></section>
-<section class="panel" data-slot="provenance"><h2>Run provenance</h2><p class="muted">Shown in U6.</p></section>
+<section class="panel" data-slot="downgrades"><h2>Downgrades and false-escalation metric</h2>
+{% set m = metric %}
+<p class="metric">Today ({{ m.day }}, IST): {% if m.available %}<strong>{{ "%.1f"|format(m.ratio) }} false escalations per confirmed P1</strong>{% else %}<strong>{{ unavailable_label }}</strong> <span class="meta">({{ m.reason }})</span>{% endif %}</p>
+<p class="meta">{{ m.false_escalations }} false escalation{% if m.false_escalations != 1 %}s{% endif %} · {{ m.confirmed }} confirmed · a ratio needs at least {{ m.min_adjudicated }} human-confirmed P1 outcomes and one confirmed P1. Only human outcomes count: downgrades as <code>no_safety_issue</code> or <code>misread</code>, and P1s resolved with a safety outcome. Model output never counts.</p>
+{% if m.capacity_alert %}<p class="warn"><strong>Capacity alert:</strong> above {{ m.threshold|round(1) }} false escalations per confirmed P1. Review staffing and the safety rules; nothing is loosened automatically.</p>{% endif %}
+{% if downgrades %}<table class="facts"><thead><tr><th>Ticket</th><th>When</th><th>By</th><th>Change</th><th>Reason code</th><th>False escalation?</th><th>Comment</th></tr></thead><tbody>
+{% for d in downgrades %}<tr><td><a href="/tickets/{{ d.ticket_id }}">{{ d.ticket_id }}</a></td><td><time>{{ d.at }}</time></td><td>{{ d.actor }}</td><td>{{ d["from"] }} → {{ d.to }}</td><td>{{ d.reason_code }}</td><td>{% if d.false_escalation %}yes{% else %}no{% endif %}</td><td>{{ d.comment }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="muted">No priority has been lowered.</p>{% endif %}
+</section>
+<section class="panel" data-slot="integrity"><h2>Audit-log integrity</h2>
+<table class="facts"><tbody>
+{% for name, label in (("run", "This run's assessment log"), ("actions", "Human actions log")) %}{% set i = integrity[name] %}
+<tr><th>{{ label }}</th><td>{% if i.intact %}intact — {{ i.detail }}{% else %}<strong class="warn-inline">{{ altered_label }}</strong> — {{ i.detail }}{% endif %}</td></tr>{% endfor %}
+</tbody></table>
+<p class="meta">Tamper-evident, not tamper-proof: editing or removing a record breaks the hash chain and shows here, but someone who rewrites the whole file and every hash would not be detected.</p>
+</section>
+<section class="panel" data-slot="provenance"><h2>Run provenance</h2>
+{% set p = provenance %}
+{% if p %}<table class="facts"><tbody>
+<tr><th>Run</th><td><code>{{ run_id }}</code>, started {{ p.at }}</td></tr>
+<tr><th>Mode</th><td>{{ p.mode }}</td></tr>
+<tr><th>Code revision</th><td><code>{{ p.code_revision }}</code></td></tr>
+<tr><th>Model</th><td>{{ p.model }}</td></tr>
+<tr><th>Prompt versions</th><td>{% for k, v in p.prompt_versions.items() %}{{ k }}: {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>
+<tr><th>Policy versions</th><td>{% for k, v in p.policy_versions.items() %}{{ k }}: {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>
+<tr><th>Inputs (SHA-256)</th><td>{% for k, v in p.inputs.items() %}{{ k }}: <code>{{ v[:12] }}</code>{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>
+<tr><th>Counts</th><td>{{ p.ticket_count }} tickets · {{ p.trip_count }} trip records · {{ p.ingest_issues|length }} ingest issue{% if p.ingest_issues|length != 1 %}s{% endif %}</td></tr>
+</tbody></table>{% else %}<p class="warn">The run's start record could not be read.</p>{% endif %}
+</section>
 {% endblock %}

@@ -20,11 +20,13 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from ..audit import REFUND_DECISIONS, AuditError
+from ..audit import DOWNGRADE_REASONS, PRIORITY_RANK, REFUND_DECISIONS, SAFETY_OUTCOMES, AuditError
+from ..domain import Priority
 from ..workspace import Workspace
 from ..refunds import verified_fare
 from ..refunds.reconcile import scanner_overlaps
 from . import alerts, queue
+from .lead import lead_view
 from .panels import PANELS, PanelContext
 
 HERE = Path(__file__).parent
@@ -35,6 +37,7 @@ REFRESH_SECONDS = 15
 NOTICES = {  # fixed texts only: nothing from the query string is echoed back
     "empty": "No unclaimed tickets need a human right now.",
     "released": "Ticket released back to the queue.",
+    "resolved": "Ticket resolved.",
 }
 
 
@@ -234,11 +237,58 @@ def create_app(ws: Workspace) -> FastAPI:
             return problem(request, 409, str(e))
         return RedirectResponse(then, status_code=303)
 
+    @app.post("/tickets/{ticket_id}/priority")
+    def change_priority(request: Request, ticket_id: str, form: dict = Depends(form_data)) -> Response:
+        """A human override. Lowering needs a reason code (it feeds the false-escalation metric);
+        raising doesn't. The ticket keeps its system assessment alongside the new priority."""
+        name = need_agent(request)
+        if not isinstance(name, str):
+            return name
+        if not known(ticket_id):
+            return problem(request, 404, "No such ticket in this run.")
+        to, code = form.get("to", ""), form.get("reason_code", "").strip() or None
+        if to not in ("P1", "P2", "P3"):
+            return problem(request, 400, "Choose P1, P2 or P3. Nothing was changed.")
+        lowering = PRIORITY_RANK[to] > PRIORITY_RANK[ws.state(ticket_id).priority.value]
+        if lowering and code not in DOWNGRADE_REASONS:
+            return problem(request, 400, "Lowering a priority needs a reason code. Nothing was changed.")
+        comment = form.get("comment", "").strip()
+        return act(request, ticket_id, lambda n: ws.change_priority(ticket_id, n, to, code if lowering else None,
+                                                                    comment), f"/tickets/{ticket_id}")
+
+    @app.post("/tickets/{ticket_id}/note")
+    def add_note(request: Request, ticket_id: str, form: dict = Depends(form_data)) -> Response:
+        name = need_agent(request)
+        if not isinstance(name, str):
+            return name
+        text = form.get("text", "").strip()
+        if known(ticket_id) and not text:
+            return problem(request, 400, "A note needs text. Nothing was recorded.")
+        return act(request, ticket_id, lambda n: ws.add_note(ticket_id, n, text), f"/tickets/{ticket_id}")
+
+    @app.post("/tickets/{ticket_id}/resolve")
+    def resolve(request: Request, ticket_id: str, form: dict = Depends(form_data)) -> Response:
+        """Resolving a P1 records whether the safety call was right (ui-plan §3.3)."""
+        name = need_agent(request)
+        if not isinstance(name, str):
+            return name
+        if not known(ticket_id):
+            return problem(request, 404, "No such ticket in this run.")
+        outcome = form.get("safety_outcome", "").strip() or None
+        if ws.state(ticket_id).priority is Priority.P1:
+            if outcome not in SAFETY_OUTCOMES:
+                return problem(request, 400, "Resolving a P1 needs a safety outcome: confirmed, or a false "
+                                             "escalation. Nothing was recorded.")
+        else:
+            outcome = None
+        comment = form.get("comment", "").strip()
+        return act(request, ticket_id, lambda n: ws.resolve(ticket_id, n, outcome, comment), "/?notice=resolved")
+
     # --- lead view --------------------------------------------------------------------------------
 
     @app.get("/lead", response_class=HTMLResponse)
     def lead(request: Request) -> HTMLResponse:
         ws.tick()
-        return page(request, "lead.html", lead=True, escalations=alerts.escalations(ws))
+        return page(request, "lead.html", lead=True, escalations=alerts.escalations(ws), **lead_view(ws))
 
     return app

@@ -1,0 +1,50 @@
+{% set t = view %}
+{% if not t.log_intact %}<p class="warn" data-integrity>Actions log: <strong>integrity check failed — log altered</strong> ({{ t.log_detail }}). This timeline may not match what happened.</p>{% endif %}
+<p>System assessment: <strong>{{ t.assessed_priority }}</strong>{% if t.overridden %} · now <strong>{{ t.priority }}</strong> after a human override; the original assessment is kept.{% endif %}</p>
+
+<div class="act-forms">
+{% if t.targets %}
+<form class="act" method="post" action="/tickets/{{ t.ticket_id }}/priority">
+  <h3>{% if t.resolved %}Reopen{% else %}Change priority{% endif %}</h3>
+  <fieldset {% if not agent %}disabled title="Enter your name first"{% endif %}>
+  <label>New priority <select name="to">{% for p in t.targets %}<option value="{{ p }}">{{ p }}{% if t.resolved %} (reopens the ticket){% endif %}</option>{% endfor %}</select></label>
+  {% if not t.resolved %}<label>Reason code (required when lowering) <select name="reason_code"><option value="">—</option>{% for c in t.reason_codes %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select></label>{% endif %}
+  <label>Comment <input name="comment" maxlength="500"></label>
+  <button type="submit">Change priority</button>
+  </fieldset>
+  {% if t.resolved %}<p class="meta">A resolved ticket can only be raised to P1, which reopens it with a fresh alert.</p>
+  {% else %}<p class="meta">Lowering a P1 as <code>no_safety_issue</code> or <code>misread</code> counts as a false escalation in the lead view's metric.</p>{% endif %}
+</form>
+{% endif %}
+
+<form class="act" method="post" action="/tickets/{{ t.ticket_id }}/note">
+  <h3>Add a note</h3>
+  <fieldset {% if not agent %}disabled title="Enter your name first"{% endif %}>
+  <label>Note <textarea name="text" rows="2" required maxlength="2000"></textarea></label>
+  <button type="submit">Add note</button>
+  </fieldset>
+</form>
+
+{% if not t.resolved %}
+{% if t.claimed_by and t.claimed_by == agent %}
+<form class="act" method="post" action="/tickets/{{ t.ticket_id }}/resolve">
+  <h3>Resolve</h3>
+  {% if t.needs_safety_outcome %}
+  <fieldset><legend>Safety outcome (required for a P1)</legend>
+    <label><input type="radio" name="safety_outcome" value="safety_confirmed" required> Safety issue confirmed</label>
+    <label><input type="radio" name="safety_outcome" value="false_escalation"> False escalation: no safety issue</label>
+  </fieldset>
+  {% endif %}
+  <label>Comment <input name="comment" maxlength="500"></label>
+  <button type="submit">Resolve</button>
+</form>
+{% else %}
+<p class="meta">Claim the ticket to resolve it{% if t.claimed_by %}; it is claimed by {{ t.claimed_by }}{% endif %}.</p>
+{% endif %}
+{% endif %}
+</div>
+
+<h3>Timeline</h3>
+<table class="facts timeline"><thead><tr><th>When</th><th>Who</th><th>Event</th><th>Details</th></tr></thead><tbody>
+{% for e in t.events %}<tr data-kind="{{ e.kind }}" class="{% if e.system %}ev-system{% else %}ev-human{% endif %}"><td><time>{{ e.at_local }}</time></td><td class="actor">{{ e.actor }}</td><td>{{ e.label }}</td><td>{{ e.detail }}{% if e.stale_reason %} <span class="warn-inline">stale: {{ e.stale_reason }}</span>{% endif %}</td></tr>
+{% endfor %}</tbody></table>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
 {% block title %}Not done{% endblock %}
 {% block main %}
-<section class="problem" role="alert"><h1>Not done</h1><p>{{ message }}</p><p><a href="/">Back to the queue</a></p></section>
+<section class="problem" role="alert"><h1>Not done</h1><p>{{ message }}</p><p>{% if back.startswith("/tickets/") %}<a href="{{ back }}">Back to {{ back[9:] }}</a> · {% endif %}<a href="/">Back to the queue</a></p></section>
 {% endblock %}
