@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable
 
-from . import assessment, automation, message, related, trip
+from . import assessment, automation, message, refund, related, trip
 
 
 @dataclass(frozen=True)
@@ -30,5 +30,6 @@ PANELS: dict[str, Panel] = {p.name: p for p in (
     Panel("assessment", "Assessment", "panels/_assessment.html", assessment.build),
     Panel("related", "Related tickets and incident", "panels/_related.html", related.build),
     Panel("automation", "Automation", "panels/_automation.html", automation.build),
+    Panel("refund", "Refund", "panels/_refund.html", refund.build),
     Panel("trip", "Trip context", "panels/_trip.html", trip.build),
 )}
