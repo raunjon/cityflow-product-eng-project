@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block main %}
-<section class="alerts" data-slot="alert-band" aria-label="Alerts">
-  {# U3 fills this: unacknowledged P1s, the consolidated UNASSESSED alert, the capacity alert. #}
+<section class="alerts" data-slot="alert-band" aria-label="Alerts" aria-live="polite" data-alerts="/alerts" data-seconds="{{ refresh_seconds }}">
+  {% include "_alert_band.html" %}
 </section>
 {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
 <div class="queue-bar">
@@ -21,4 +21,4 @@
   </tbody>
 </table>
 {% endblock %}
-{% block scripts %}<script src="/static/queue.js" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/queue.js" defer></script><script src="/static/alerts.js" defer></script>{% endblock %}

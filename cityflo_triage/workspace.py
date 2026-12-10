@@ -370,6 +370,7 @@ class Workspace:
 
     @_locked
     def resolve(self, ticket_id: str, actor: str, safety_outcome: str | None = None, comment: str = "") -> dict:
+        self.tick()  # an alert this ends first records any re-alert or escalation already due
         s = self.state(ticket_id)
         if s.claimed_by != (actor or "").strip():
             raise AuditError(f"{ticket_id} must be claimed by {actor} before resolving")
@@ -415,6 +416,7 @@ class Workspace:
 
     @_locked
     def acknowledge(self, ticket_id: str, actor: str) -> dict:
+        self.tick()  # a late acknowledgement must not erase an escalation that was already due
         s = self.state(ticket_id)
         if s.priority is not Priority.P1:
             raise AuditError(f"{ticket_id} is {s.priority.value}, not P1: nothing to acknowledge")
@@ -425,6 +427,7 @@ class Workspace:
     @_locked
     def change_priority(self, ticket_id: str, actor: str, to: str, reason_code: str | None = None,
                         comment: str = "") -> dict:
+        self.tick()  # a downgrade ends the alert: record any re-alert or escalation already due
         s = self.state(ticket_id)
         if to == s.priority.value:
             raise AuditError(f"{ticket_id} is already {to}")

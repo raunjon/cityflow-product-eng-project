@@ -64,3 +64,16 @@ dl.kv dt { color: var(--muted); }
 dl.kv dd { margin: 0; }
 dl.kv ul { margin: 0; padding-left: 18px; }
 blockquote.reply { margin: 4px 0 0; padding: 6px 10px; border-left: 3px solid var(--line); white-space: pre-wrap; }
+.alerts { margin-bottom: 12px; }
+.alert-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.alert { padding: 6px 10px; border-radius: 5px; border: 1px solid var(--line); background: #fff; }
+.alert .prio { font-weight: 700; margin-right: 4px; }
+.alert-p1 { border-color: #fda29b; background: #fef3f2; }
+.alert-p1 .prio { color: #b42318; }
+.alert-escalated { border-width: 2px; border-color: #b42318; }
+.alert-unassessed { border-color: #fedf89; background: #fffaeb; }
+.alert-capacity { border-color: #fedf89; background: #fffaeb; }
+.alert-none { color: var(--muted); }
+.alert-error { margin: 0 0 4px; padding: 6px 10px; border-radius: 5px; background: #b42318; color: #fff; font-weight: 600; }
+.alerts.stale .alert-list { opacity: .6; }
+.ack-due { color: #b42318; }

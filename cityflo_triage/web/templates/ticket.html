@@ -8,10 +8,14 @@
     {% if s.resolved_by %}Resolved by {{ s.resolved_by }}.
     {% elif s.claimed_by %}Claimed by <strong>{{ s.claimed_by }}</strong>.
     {% else %}Unclaimed.{% endif %}
-    {% if s.acknowledged_by %} P1 acknowledged by {{ s.acknowledged_by }}.{% endif %}
     {% if automated %} Handled by automation.{% endif %}
   </p>
+  {% if s.acknowledged_by %}<p class="ack">P1 alert acknowledged by <strong>{{ s.acknowledged_by }}</strong> at <time>{{ s.acknowledged_at }}</time>.</p>
+  {% elif s.alert_state in open_alert %}<p class="ack ack-due">P1 alert raised <time>{{ s.alert_raised_at }}</time>{% if s.escalated_at %}, escalated to the support lead{% elif s.realerted_at %}, re-alerted{% endif %}. <strong>Not acknowledged.</strong></p>{% endif %}
   <div class="actions">
+    {% if s.alert_state in open_alert %}
+      <form method="post" action="/tickets/{{ s.ticket_id }}/acknowledge"><button class="primary" type="submit" {% if not agent %}disabled{% endif %}>Acknowledge P1</button></form>
+    {% endif %}
     {% if not s.resolved_by %}
       {% if not s.claimed_by %}
         <form method="post" action="/tickets/{{ s.ticket_id }}/claim"><button class="primary" type="submit" {% if not agent %}disabled{% endif %}>Claim</button></form>

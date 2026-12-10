@@ -15,14 +15,14 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from ..audit import AuditError
 from ..workspace import Workspace
 from ..refunds.reconcile import scanner_overlaps
-from . import queue
+from . import alerts, queue
 from .panels import PANELS, PanelContext
 
 HERE = Path(__file__).parent
@@ -121,7 +121,17 @@ def create_app(ws: Workspace) -> FastAPI:
     def queue_page(request: Request, automated: bool = False, notice: str = "") -> HTMLResponse:
         ws.tick()
         return page(request, "queue.html", rows=queue.rows(ws, automated), automated=automated,
-                    notice=NOTICES.get(notice))
+                    notice=NOTICES.get(notice), alerts=alerts.band(ws))
+
+    @app.get("/alerts")
+    def alert_band() -> JSONResponse:
+        """The alert band as JSON, polled by the queue page. A failure is an error status, which the
+        page shows as "alerts unavailable": never an empty band that looks like "no alerts"."""
+        try:
+            ws.tick()
+            return JSONResponse(alerts.band(ws), headers={"Cache-Control": "no-store"})
+        except AuditError as e:
+            return JSONResponse({"error": str(e)}, status_code=503, headers={"Cache-Control": "no-store"})
 
     @app.get("/queue/rows", response_class=HTMLResponse)
     def queue_rows(request: Request, automated: bool = False) -> HTMLResponse:
@@ -154,7 +164,7 @@ def create_app(ws: Workspace) -> FastAPI:
         ws.tick()
         o, s = ws.outcomes[ticket_id], ws.state(ticket_id)
         return page(request, "ticket.html", o=o, s=s, automated=queue.is_automated(o),
-                    reason=queue.reason_text(o, s), views=panel_views(ticket_id))
+                    reason=queue.reason_text(o, s), views=panel_views(ticket_id), open_alert=alerts.OPEN_ALERT)
 
     @app.get("/tickets/{ticket_id}/panels/{name}", response_class=HTMLResponse)
     def ticket_panel(request: Request, ticket_id: str, name: str) -> HTMLResponse:
@@ -173,6 +183,10 @@ def create_app(ws: Workspace) -> FastAPI:
     @app.post("/tickets/{ticket_id}/release")
     def release(request: Request, ticket_id: str) -> Response:
         return act(request, ticket_id, lambda name: ws.release(ticket_id, name), "/?notice=released")
+
+    @app.post("/tickets/{ticket_id}/acknowledge")
+    def acknowledge(request: Request, ticket_id: str) -> Response:
+        return act(request, ticket_id, lambda name: ws.acknowledge(ticket_id, name), f"/tickets/{ticket_id}")
 
     def act(request: Request, ticket_id: str, action, then: str) -> Response:
         """Every write: needs a name, a known ticket, and the Workspace's own checks (it refuses a
@@ -193,6 +207,6 @@ def create_app(ws: Workspace) -> FastAPI:
     @app.get("/lead", response_class=HTMLResponse)
     def lead(request: Request) -> HTMLResponse:
         ws.tick()
-        return page(request, "lead.html", lead=True)
+        return page(request, "lead.html", lead=True, escalations=alerts.escalations(ws))
 
     return app
