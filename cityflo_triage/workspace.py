@@ -350,6 +350,18 @@ class Workspace:
         return self._act(EventKind.TICKET_CLAIMED, ticket_id, actor)
 
     @_locked
+    def claim_next(self, actor: str, order) -> dict | None:
+        """Claim the first ticket that `order(states)` lists and nobody holds. The choice and the
+        claim happen under one lock, so concurrent callers never get the same ticket and a P1 raised
+        a moment earlier is already in the order. Returns the claim record, or None if none is free."""
+        states = self.states()
+        for tid in order(states):
+            s = states[tid]
+            if not s.claimed_by and not s.resolved_by:
+                return self._act(EventKind.TICKET_CLAIMED, tid, actor)
+        return None
+
+    @_locked
     def release(self, ticket_id: str, actor: str) -> dict:
         s = self.state(ticket_id)
         if s.claimed_by != (actor or "").strip():

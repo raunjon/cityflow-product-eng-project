@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Lead view{% endblock %}
+{% block main %}
+<h1>Lead view</h1>
+<p class="muted">Open to anyone: there are no roles in this prototype (see docs/future-improvements.md).</p>
+<section class="panel" data-slot="escalated"><h2>Escalated P1s</h2><p class="muted">Shown in U3.</p></section>
+<section class="panel" data-slot="downgrades"><h2>Downgrades and false-escalation metric</h2><p class="muted">Shown in U6.</p></section>
+<section class="panel" data-slot="integrity"><h2>Audit-log integrity</h2><p class="muted">Shown in U6.</p></section>
+<section class="panel" data-slot="provenance"><h2>Run provenance</h2><p class="muted">Shown in U6.</p></section>
+{% endblock %}

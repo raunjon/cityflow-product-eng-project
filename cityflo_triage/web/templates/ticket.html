@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ s.ticket_id }}{% endblock %}
+{% block main %}
+<section class="ticket-header prio-{{ s.priority|lower }}" data-slot="header">
+  <h1><span class="prio">{{ s.priority }}</span> {{ s.ticket_id }}</h1>
+  <p class="reason">{{ reason }}{% if s.overridden %} · assessed {{ s.assessed_priority }}{% endif %}</p>
+  <p>
+    {% if s.resolved_by %}Resolved by {{ s.resolved_by }}.
+    {% elif s.claimed_by %}Claimed by <strong>{{ s.claimed_by }}</strong>.
+    {% else %}Unclaimed.{% endif %}
+    {% if s.acknowledged_by %} P1 acknowledged by {{ s.acknowledged_by }}.{% endif %}
+    {% if automated %} Handled by automation.{% endif %}
+  </p>
+  <div class="actions">
+    {% if not s.resolved_by %}
+      {% if not s.claimed_by %}
+        <form method="post" action="/tickets/{{ s.ticket_id }}/claim"><button class="primary" type="submit" {% if not agent %}disabled{% endif %}>Claim</button></form>
+      {% elif s.claimed_by == agent %}
+        <form method="post" action="/tickets/{{ s.ticket_id }}/release"><button type="submit">Release</button></form>
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+{# Panels in a fixed order, safety before money (ui-plan §2.2). Later tasks fill these slots. #}
+<section class="panel" data-slot="message"><h2>Rider message</h2><p class="muted">Shown in U2.</p></section>
+<section class="panel" data-slot="assessment"><h2>Assessment</h2><p class="muted">Shown in U2.</p></section>
+<section class="panel" data-slot="related"><h2>Related tickets and incident</h2><p class="muted">Shown in U4.</p></section>
+<section class="panel" data-slot="automation"><h2>Automation</h2><p class="muted">Shown in U2.</p></section>
+<section class="panel" data-slot="refund"><h2>Refund</h2><p class="muted">Shown in U5.</p></section>
+<section class="panel" data-slot="trip"><h2>Trip context</h2><p class="muted">Shown in U2.</p></section>
+<section class="panel" data-slot="timeline"><h2>Actions and audit timeline</h2><p class="muted">Shown in U3.</p></section>
+{% endblock %}

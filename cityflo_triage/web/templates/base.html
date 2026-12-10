@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Support queue{% endblock %} · Cityflo support</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">Cityflo support</a>
+  <nav>
+    <a href="/" {% if not lead %}aria-current="page"{% endif %}>Queue</a>
+    <a href="/lead" {% if lead %}aria-current="page"{% endif %}>Lead view</a>
+  </nav>
+  <div class="identity">
+    {% if agent %}
+      <span>Working as <strong>{{ agent }}</strong></span>
+      <form method="post" action="/identity/clear"><button class="link" type="submit">Change</button></form>
+    {% else %}
+      <form method="post" action="/identity" class="inline">
+        <label for="agent-name">Your name</label>
+        <input id="agent-name" name="name" required maxlength="40" autocomplete="off" placeholder="e.g. priya.s">
+        <input type="hidden" name="back" value="{{ request.url.path }}">
+        <button type="submit">Start</button>
+      </form>
+    {% endif %}
+    <p class="identity-note">Names are self-declared and not verified. Every action is recorded under the name entered.</p>
+  </div>
+</header>
+<main>
+{% block main %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

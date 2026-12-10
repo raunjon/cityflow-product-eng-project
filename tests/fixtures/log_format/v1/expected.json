@@ -1,0 +1,125 @@
+{
+ "TCK-F-1": {
+  "priority": "P1",
+  "assessed_priority": "P1",
+  "overridden": false,
+  "acknowledged_by": "agent.a",
+  "claimed_by": null,
+  "resolved_by": "agent.a",
+  "safety_outcome": "safety_confirmed",
+  "alert_raised_at": "2026-06-10T04:00:00+00:00",
+  "realerted_at": "2026-06-10T04:02:30+00:00",
+  "escalated_at": null,
+  "alert_state": "ACKNOWLEDGED",
+  "delivery": "NOT_APPLICABLE",
+  "notes": [],
+  "overrides": [],
+  "refund_decisions": [],
+  "actions_timeline": [
+   "P1_ALERT_RAISED",
+   "P1_REALERTED",
+   "P1_ACKNOWLEDGED",
+   "TICKET_CLAIMED",
+   "TICKET_RESOLVED"
+  ]
+ },
+ "TCK-F-2": {
+  "priority": "P2",
+  "assessed_priority": "P1",
+  "overridden": true,
+  "acknowledged_by": null,
+  "claimed_by": null,
+  "resolved_by": null,
+  "safety_outcome": null,
+  "alert_raised_at": "2026-06-10T04:00:00+00:00",
+  "realerted_at": "2026-06-10T04:02:30+00:00",
+  "escalated_at": "2026-06-10T04:05:50+00:00",
+  "alert_state": "CLEARED",
+  "delivery": "NOT_APPLICABLE",
+  "notes": [],
+  "overrides": [
+   [
+    "agent.b",
+    "P1",
+    "P2",
+    "no_safety_issue"
+   ]
+  ],
+  "refund_decisions": [],
+  "actions_timeline": [
+   "P1_ALERT_RAISED",
+   "P1_REALERTED",
+   "P1_ESCALATED",
+   "PRIORITY_CHANGED"
+  ]
+ },
+ "TCK-F-3": {
+  "priority": "UNASSESSED",
+  "assessed_priority": "UNASSESSED",
+  "overridden": false,
+  "acknowledged_by": null,
+  "claimed_by": "agent.b",
+  "resolved_by": null,
+  "safety_outcome": null,
+  "alert_raised_at": null,
+  "realerted_at": null,
+  "escalated_at": null,
+  "alert_state": "NONE",
+  "delivery": "NOT_APPLICABLE",
+  "notes": [],
+  "overrides": [],
+  "refund_decisions": [
+   [
+    "agent.b",
+    "approve",
+    100,
+    false
+   ]
+  ],
+  "actions_timeline": [
+   "TICKET_CLAIMED",
+   "REFUND_DECIDED"
+  ]
+ },
+ "TCK-F-4": {
+  "priority": "P1",
+  "assessed_priority": "UNASSESSED",
+  "overridden": true,
+  "acknowledged_by": null,
+  "claimed_by": null,
+  "resolved_by": null,
+  "safety_outcome": null,
+  "alert_raised_at": "2026-06-10T04:10:50+00:00",
+  "realerted_at": null,
+  "escalated_at": null,
+  "alert_state": "ACTIVE",
+  "delivery": "NOT_APPLICABLE",
+  "notes": [
+   [
+    "agent.a",
+    "called the rider",
+    false
+   ]
+  ],
+  "overrides": [
+   [
+    "agent.c",
+    "UNASSESSED",
+    "P1",
+    null
+   ]
+  ],
+  "refund_decisions": [],
+  "actions_timeline": [
+   "NOTE_ADDED",
+   "TICKET_CLAIMED",
+   "TICKET_RELEASED",
+   "REPLY_DELIVERED",
+   "TICKET_CLAIMED",
+   "TICKET_RESOLVED",
+   "TICKET_REOPENED",
+   "PRIORITY_CHANGED",
+   "P1_ALERT_RAISED"
+  ]
+ }
+}

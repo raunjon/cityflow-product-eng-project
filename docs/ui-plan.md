@@ -195,7 +195,8 @@ Every task leaves `pytest` green and the app runnable.
     - The queue shows each ticket's current owner and refreshes on its own every 15 s.
     - Every action is attributed to the agent who made it.
   - The app starts without an API key.
-- **Testing:** FastAPI `TestClient` tests; a **multi-agent integration test** in which several clients, each with a different agent name, race Next and claim against one server instance. It checks for no duplicate ownership, that each client sees the others' claims, and that the audit actors are correct. Also a check in the in-app browser, with a screenshot.
+  - **Log-format compatibility:** a committed actions log written by today's code (synthetic data; every human action kind, the alert lifecycle, a reopen, a delivered reply and a recovered torn record) still verifies, projects to the committed expected state and accepts appends. A deliberate format change adds a new versioned fixture; it never rewrites the old one. Added at the user's request, in place of HTML snapshot tests, which would churn with every UI task.
+- **Testing:** FastAPI `TestClient` tests; the log-format fixture test; a **multi-agent integration test** in which several clients, each with a different agent name, race Next and claim against one server instance. It checks for no duplicate ownership, that each client sees the others' claims, and that the audit actors are correct. Also a check in the in-app browser, with a screenshot.
 
 ### U2 Ticket detail: message, assessment, automation and trip context
 - **Scope:** ticket panels 1, 2, 3, 5 and 7, each its own partial and route module.
@@ -301,7 +302,7 @@ The README and the evaluation are separate tasks, outside this workflow.
 | U0.1 | `ui/u0.1-state-log` | `master` | merged (104ef38) | [#1](https://github.com/raunjon/cityflow-product-eng-project/pull/1) |
 | U0.2 | `ui/u0.2-claims-alerts` | `master` | merged (a5f858c) | [#2](https://github.com/raunjon/cityflow-product-eng-project/pull/2) |
 | U0.3 | `ui/u0.3-reliability` | `master` | merged (c735be0) | [#3](https://github.com/raunjon/cityflow-product-eng-project/pull/3) |
-| U1 | `ui/u1-queue` | `master` | not started | |
+| U1 | `ui/u1-queue` | `master` | in review | |
 | U2 | `ui/u2-ticket` | `ui/u1-queue` | not started | |
 | U3 | `ui/u3-p1-alerts` | `ui/u2-ticket` | not started | |
 | U4 | `ui/u4-related` | `ui/u2-ticket` | not started | |
