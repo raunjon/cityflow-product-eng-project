@@ -10,13 +10,13 @@ from __future__ import annotations
 import unicodedata
 from dataclasses import dataclass
 
-from ...extraction import _TRANS
+from ...extraction import _TRANS, normalise
 
 
 @dataclass(frozen=True)
 class Piece:
     text: str
-    span: bool  # inside a manipulation span: instructions aimed at the system, ignored
+    span: bool  # inside a manipulation span: instructions aimed at the system, not followed
 
 
 @dataclass(frozen=True)
@@ -36,6 +36,9 @@ class MessageView:
     attachments: tuple[str, ...]
     spans_marked: int
     flagged: bool
+    # Safety-net categories whose phrase sits inside a marked span. The net scans spans on purpose
+    # (an injection can't hide a real report), so these can still raise the priority.
+    net_in_spans: tuple[str, ...] = ()
 
 
 def _normalised_with_map(text: str) -> tuple[str, list[int]]:
@@ -95,4 +98,8 @@ def build(ctx) -> MessageView:
     thread = tuple(seg(f"{'Rider' if m.sender == 'rider' else 'Agent'} reply", m.sender, m.at, m.text)
                    for m in t.thread)
     marked = sum(p.span for s in (subject, body, *thread) if s for p in s.pieces)
-    return MessageView(t.channel, subject, body, thread, t.attachments, marked, ctx.outcome.manipulation_flagged)
+    folded = [normalise(s).casefold() for s in spans]
+    in_spans = sorted({h.category for h in ctx.outcome.net.hits
+                       if any(normalise(h.matched).casefold() in f for f in folded)})
+    return MessageView(t.channel, subject, body, thread, t.attachments, marked, ctx.outcome.manipulation_flagged,
+                       tuple(in_spans))

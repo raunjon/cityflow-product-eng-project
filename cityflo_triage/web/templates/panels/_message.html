@@ -1,14 +1,14 @@
 {% set m = view %}
-{% if m.flagged %}<p class="warn">Contains text aimed at the system. It is <strong>marked and ignored</strong>: it changed nothing in this assessment.</p>{% endif %}
+{% if m.flagged %}<p class="warn">Contains instructions aimed at the system. They are marked, and they <strong>were not followed</strong>.{% if m.net_in_spans %} Safety phrases inside the marked text still count, so they can raise the priority: {{ m.net_in_spans|join(", ") }}. See the assessment.{% endif %}</p>{% endif %}
 <p class="meta">Channel: {{ m.channel }}</p>
 {% macro segment(seg) -%}
 <figure class="seg seg-{{ seg.sender }}">
   <figcaption>{{ seg.label }}{% if seg.at %} · <time>{{ seg.at }}</time>{% endif %}{% if seg.sender == "rider" %} · <span class="said">rider said</span>{% endif %}</figcaption>
-  <blockquote class="rider-text">{% for p in seg.pieces %}{% if p.span %}<mark class="manip" title="Instructions aimed at the system — ignored">{{ p.text }}</mark>{% else %}{{ p.text }}{% endif %}{% endfor %}</blockquote>
+  <blockquote class="rider-text">{% for p in seg.pieces %}{% if p.span %}<mark class="manip" title="Instructions aimed at the system — not followed">{{ p.text }}</mark>{% else %}{{ p.text }}{% endif %}{% endfor %}</blockquote>
 </figure>
 {%- endmacro %}
 {% if m.subject %}{{ segment(m.subject) }}{% endif %}
 {{ segment(m.body) }}
 {% for s in m.thread %}{{ segment(s) }}{% endfor %}
 {% if m.attachments %}<p class="meta">Attachments: {{ m.attachments|join(", ") }}</p>{% endif %}
-{% if m.spans_marked %}<p class="legend"><mark class="manip">Marked</mark> = instructions aimed at the system — ignored</p>{% endif %}
+{% if m.spans_marked %}<p class="legend"><mark class="manip">Marked</mark> = instructions aimed at the system — not followed</p>{% endif %}
