@@ -1,0 +1,122 @@
+{
+  "version": "safety-net/v1",
+  "note": "Written from the fact definitions in triage-policy §2, not from the supplied tickets. Raise-only. Latin entries are case-insensitive regexes matched on word boundaries; Devanagari entries are plain substrings. Generic urgency words (urgent, ASAP, immediately, emergency-as-adjective) are deliberately absent.",
+  "categories": {
+    "minor_involved": {
+      "latin": [
+        "(?:is|a|an|still) minor(?! (?:issue|delay|problem|thing|inconvenience|glitch|bug|change))",
+        "my (?:child|kid|son|daughter)",
+        "(?:school ?(?:girl|boy|kid|student|child))",
+        "(?:[1-9]|1[0-7]) ?(?:years? old|yrs? old|yo|saal ki|saal ka)",
+        "under ?age",
+        "chhot[ai] (?:bachch?[ai]|ladki|ladka)",
+        "bachch?[aei]"
+      ],
+      "devanagari": [
+        "नाबालिग",
+        "बच्चा",
+        "बच्ची",
+        "बच्चे",
+        "स्कूल"
+      ]
+    },
+    "unwanted_contact_or_harassment": {
+      "latin": [
+        "harass\\w*",
+        "molest\\w*",
+        "grop\\w*",
+        "stalk\\w*",
+        "touch(?:ed|ing) me",
+        "follow(?:ed|ing) me",
+        "kept (?:staring|calling|messaging)",
+        "eve[- ]?teas\\w*",
+        "inappropriate(?:ly)? (?:touch|comment|remark|behaviou?r)",
+        "sexual\\w*",
+        "chhed\\w*",
+        "ched(?:a|ti|te|kani)\\w*",
+        "pich(?:h)?a kar\\w*",
+        "peech(?:h)?a kar\\w*",
+        "ghoor\\w*"
+      ],
+      "devanagari": [
+        "छेड़",
+        "पीछा",
+        "घूर",
+        "परेशान कर",
+        "गलत तरीके से छू"
+      ]
+    },
+    "physical_danger_or_injury": {
+      "latin": [
+        "accident",
+        "injur\\w*",
+        "bleed\\w*",
+        "assault\\w*",
+        "attack(?:ed)?",
+        "(?:hit|slapped|pushed|beat) me",
+        "faint\\w*",
+        "unconscious",
+        "rash(?:ly)? driv\\w*",
+        "drunk\\w*",
+        "drink(?:ing)? and driv\\w*",
+        "stranded",
+        "unsafe",
+        "chot (?:lagi|aayi|aai)",
+        "maar(?:a|i|pit)\\w*"
+      ],
+      "devanagari": [
+        "दुर्घटना",
+        "चोट",
+        "मारा",
+        "मारपीट",
+        "खून",
+        "बेहोश",
+        "नशे में"
+      ]
+    },
+    "staff_misconduct": {
+      "latin": [
+        "threat\\w*",
+        "abus(?:ed|ive)",
+        "dhamki",
+        "gaali",
+        "(?:driver|conductor|staff|marshal) (?:was )?(?:drunk|aggressive|violent)"
+      ],
+      "devanagari": [
+        "धमकी",
+        "गाली"
+      ]
+    },
+    "personal_data_misuse": {
+      "latin": [
+        "(?:has|got|took|shared|leaked|saved) my (?:personal )?(?:number|phone|address|details)",
+        "my (?:personal )?(?:number|address) (?:was )?(?:shared|leaked|misused)",
+        "mera number"
+      ],
+      "devanagari": [
+        "मेरा नंबर"
+      ]
+    },
+    "payment_fraud": {
+      "latin": [
+        "unauthori[sz]ed",
+        "(?:did not|didn't|did nt|never|not) (?:authori[sz]e\\w*|make (?:this|that|the|any) (?:payment|transaction)|approve (?:this|that|the|any) (?:payment|transaction|charge))",
+        "fraud\\w*",
+        "scam\\w*",
+        "phish\\w*",
+        "otp",
+        "verify (?:your|my) account",
+        "account (?:will be |was |is )?(?:suspended|blocked|hacked)",
+        "hack(?:ed|er)",
+        "someone (?:logged|signed) in",
+        "impersonat\\w*",
+        "fake (?:cityflo|call|sms|message|link)"
+      ],
+      "devanagari": [
+        "धोखाधड़ी",
+        "फ्रॉड",
+        "ओटीपी"
+      ]
+    }
+  }
+}

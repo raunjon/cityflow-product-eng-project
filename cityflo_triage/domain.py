@@ -47,7 +47,7 @@ SAFETY_FACTS: frozenset[str] = frozenset({
 @dataclass(frozen=True)
 class ThreadMessage:
     sender: str  # "rider" | "agent", as given in the source
-    at: datetime
+    at: datetime | None
     text: str
 
 
@@ -57,7 +57,7 @@ class Ticket:
 
     ticket_id: str
     channel: str
-    created_at: datetime  # device/system-reported; never used for queue order
+    created_at: datetime | None  # device/system-reported; None if missing/invalid; never used for queue order
     rider_id: str
     body: str
     ingested_at: datetime  # stamped by us on receipt; used for queue order

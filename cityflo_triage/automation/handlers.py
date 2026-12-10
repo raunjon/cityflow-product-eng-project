@@ -56,9 +56,9 @@ def _fresh(result: ProviderResult, kind: str, ctx: HandlerContext) -> HandlerOut
     return None
 
 
-def resolve_date(reference: str | None, anchor: datetime) -> date | None:
+def resolve_date(reference: str | None, anchor: datetime | None) -> date | None:
     """Resolve "today"/"tomorrow"/ISO date against when the rider wrote the ticket."""
-    if not reference:
+    if not reference or anchor is None:
         return None
     base = anchor.astimezone(IST).date()
     ref = reference.strip().lower()
@@ -141,6 +141,8 @@ class WhereIsMyBusHandler:
     def _booking(self, ticket: Ticket, ctx: HandlerContext):
         """The rider's booking for today from the booking system. A route named in free text is
         never used to pick a bus."""
+        if ticket.created_at is None:
+            return None, HandlerOutcome(DataStatus.AMBIGUOUS, detail="ticket has no valid created_at")
         result = self.bookings.bookings_for(ticket.rider_id, ticket.created_at.astimezone(IST).date())
         if (bad := _fresh(result, "booking", ctx)) is not None:
             return None, bad
