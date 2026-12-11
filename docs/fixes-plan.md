@@ -17,7 +17,7 @@ Approved by the maintainer after the baseline evaluation (`eval/report-baseline-
 | A | `fix/a-recordings-lost-item` | versioned recordings; lost-item urgency (F4); triage policy v0.1 | merged (177aaa2) | [#11](https://github.com/raunjon/cityflow-product-eng-project/pull/11) |
 | B | `fix/b-extract-v2` | `extract/v2`: `ongoing` (F5), `recurring_issue` split from prior contact (F6), `journey_date_reference` (backward compatible) | merged (369da47) | [#12](https://github.com/raunjon/cityflow-product-eng-project/pull/12) |
 | C | `fix/c-payment-not-confirmed` | `claims/v2`: `PAYMENT_NOT_CONFIRMED`, explicit finance routing (F3); refund policy v0.1 | merged (8b55d67) | [#13](https://github.com/raunjon/cityflow-product-eng-project/pull/13) |
-| D | `eval/fixes-v1` | re-evaluation on tag `eval-fixes-v1`; before/after comparison | in review | [#14](https://github.com/raunjon/cityflow-product-eng-project/pull/14) |
+| D | `eval/fixes-v1` | re-evaluation on tag `eval-fixes-v1`; before/after comparison | merged (71553e8) | [#14](https://github.com/raunjon/cityflow-product-eng-project/pull/14) |
 
 ### F4: lost-item urgency (triage policy v0.1, §3)
 - `intent = lost_item` is **P2** when the journey is recent, unknown or inconsistent, and **P3** only when it is known to be older than the window.
