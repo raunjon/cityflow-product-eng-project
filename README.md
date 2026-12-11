@@ -345,11 +345,13 @@ Start the agent UI. It replays recorded model outputs, so it needs no API key:
 
 Then open http://localhost:8000 and enter a name.
 
-**Without recordings:** `runs/` is not committed. If the recordings aren't present, the default replay mode marks every ticket **UNASSESSED** unless the safety net raises it to P1. That is the intended safe failure. To assess the tickets live with your own key:
+**Without recordings:** `runs/` is not committed. If the recordings aren't present, the default replay mode marks every ticket **UNASSESSED** unless the safety net raises it to P1. That is the intended safe failure. To assess the tickets live with your own key, stop any running server and start it in live mode:
 
 ```bash
-ANTHROPIC_API_KEY=… .venv/bin/python scripts/run_triage.py --live
+ANTHROPIC_API_KEY=… .venv/bin/python scripts/serve.py --mode live
 ```
+
+Live mode runs the full pipeline (triage, refund claims and the audit log) and records the model's outputs. A later start in the default replay mode then serves the same results without a key.
 
 **Other commands:**
 - Tests (synthetic data only): `.venv/bin/python -m pytest -q`
