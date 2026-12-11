@@ -73,6 +73,16 @@ def main(before_ref: str, after_ref: str) -> int:
             regressions.append((tid, name, "", "no", "yes"))
         for tid in sorted(set(get(b)) - set(get(a))):
             improvements.append((tid, name.replace("new ", "resolved "), "", "yes", "no"))
+    # Labelled incident pairs are scored in linking.labelled_pairs, not in per-ticket differences:
+    # match them by their two tickets and compare correctness directly.
+    bpairs = {frozenset(x["pair"]): x for x in b["linking"]["labelled_pairs"]}
+    for x in a["linking"]["labelled_pairs"]:
+        old = bpairs.get(frozenset(x["pair"]))
+        if old is None or old["correct"] == x["correct"]:
+            continue
+        row = (" ↔ ".join(x["pair"]), "labelled incident pair", x["expected"], old["actual_judgement"],
+               x["actual_judgement"])
+        (improvements if x["correct"] else regressions).append(row)
     for tid in sorted(a["tickets"]):
         bt, at = b["tickets"][tid], a["tickets"][tid]
         bf, af = fields(bt), fields(at)
