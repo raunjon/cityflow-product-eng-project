@@ -50,11 +50,11 @@ def run(mode: Mode = Mode.REPLAY, data_dir: Path = ROOT / "bundle" / "data", run
         extract_version: str = PROMPT_VERSION) -> RunResult:
     """`extract_version` picks which recorded extractions a replay reads (e.g. "extract/v1", the frozen
     baseline). Live runs always use the current prompt."""
+    if mode is Mode.LIVE and extract_version != PROMPT_VERSION:  # invalid whatever the credentials
+        raise ValueError(f"live runs use the current prompt {PROMPT_VERSION}, not {extract_version}")
     load_dotenv(ROOT / ".env")
     if mode is Mode.LIVE and not os.environ.get("ANTHROPIC_API_KEY"):
         raise RuntimeError("ANTHROPIC_API_KEY is not set (shell or .env)")
-    if mode is Mode.LIVE and extract_version != PROMPT_VERSION:
-        raise ValueError(f"live runs use the current prompt {PROMPT_VERSION}, not {extract_version}")
     rec = recordings.paths(runs_dir, extract=extract_version)
     if mode is Mode.LIVE:
         recordings.prepare_live(rec)

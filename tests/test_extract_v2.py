@@ -148,12 +148,16 @@ def test_baseline_v1_recordings_replay_through_the_v1_reader(tmp_path):
     assert v2_reader.final.priority is Priority.UNASSESSED
 
 
-def test_pipeline_replays_the_frozen_baseline_by_version(tmp_path):
+def test_pipeline_replays_the_frozen_baseline_by_version(tmp_path, monkeypatch):
+    from cityflo_triage import pipeline
     from cityflo_triage.pipeline import Mode, run
     from tests.test_workspace import write_dataset
     import pytest
     data = tmp_path / "data"
     write_dataset(data, {"TCK-T-1": "Is my booking for tomorrow confirmed?"})
+    # Hermetic: no key from the shell or from a developer's .env; the version is refused regardless.
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(pipeline, "load_dotenv", lambda *a, **k: None)
     with pytest.raises(ValueError):
         run(Mode.LIVE, data, tmp_path / "runs", extract_version="extract/v1")
     res = run(Mode.REPLAY, data, tmp_path / "runs", extract_version="extract/v1")
