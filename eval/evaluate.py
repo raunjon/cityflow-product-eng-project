@@ -271,7 +271,7 @@ def evaluate(baseline: str) -> dict:
     # --- per-fact agreement --------------------------------------------------------------------
     disagreements_by_field = Counter(d["field"] for t in tickets.values() for d in t["differences"])
     per_fact = {}
-    for fact in SAFETY_FACTS:
+    for fact in sorted(SAFETY_FACTS):
         tp = fp = fn = 0
         for t in tickets.values():
             e = fact in t["label"]["safety_facts"].split(";")

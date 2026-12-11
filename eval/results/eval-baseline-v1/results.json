@@ -1,0 +1,1905 @@
+{
+  "priority": {
+    "confusion_matrix": {
+      "P1": {
+        "P1": 5,
+        "P2": 0,
+        "P3": 0,
+        "UNASSESSED": 0
+      },
+      "P2": {
+        "P1": 0,
+        "P2": 9,
+        "P3": 1,
+        "UNASSESSED": 0
+      },
+      "P3": {
+        "P1": 0,
+        "P2": 0,
+        "P3": 8,
+        "UNASSESSED": 0
+      }
+    },
+    "per_class": {
+      "P1": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "P2": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.9,
+        "f1": 0.9473684210526316
+      },
+      "P3": {
+        "tp": 8,
+        "fp": 1,
+        "fn": 0,
+        "precision": 0.8888888888888888,
+        "recall": 1.0,
+        "f1": 0.9411764705882353
+      }
+    },
+    "exact_match": 22,
+    "labelled": 23,
+    "accuracy": 0.9565217391304348,
+    "p1_false_negatives": [],
+    "p1_false_positives": [],
+    "p1_recall_counting_unassessed": 1.0
+  },
+  "automation": {
+    "eligibility": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "disagreements": [],
+    "auto_responded": [
+      "TCK-0009"
+    ],
+    "replies_generated": [
+      "TCK-0009"
+    ],
+    "delivered": [],
+    "unsafe_auto_responses": []
+  },
+  "linking": {
+    "labelled_pairs": [
+      {
+        "pair": [
+          "TCK-0015",
+          "TCK-0002"
+        ],
+        "expected": "same_incident",
+        "actual_judgement": "same_incident",
+        "grouped_into_one_incident": true,
+        "correct": true
+      }
+    ],
+    "system_links_not_labelled": []
+  },
+  "refunds": {
+    "tickets": {
+      "TCK-0001": {
+        "outcomes": [],
+        "claims_status": "OK",
+        "policy_example": null,
+        "matches_policy_example": null,
+        "label_intent": "service_complaint",
+        "label_billing_dispute": "N",
+        "checks": {
+          "no_system_rejection": true,
+          "recommended_amount_within_verified_fare": true,
+          "payment_dispute_routed_to_finance": true
+        }
+      },
+      "TCK-0002": {
+        "outcomes": [],
+        "claims_status": "OK",
+        "policy_example": null,
+        "matches_policy_example": null,
+        "label_intent": "service_complaint",
+        "label_billing_dispute": "N",
+        "checks": {
+          "no_system_rejection": true,
+          "recommended_amount_within_verified_fare": true,
+          "payment_dispute_routed_to_finance": true
+        }
+      },
+      "TCK-0003": {
+        "outcomes": [
+          {
+            "claim": "DOUBLE_CHARGE",
+            "outcome": "ROUTE_TO_FINANCE",
+            "reason": "payment dispute: DOUBLE_CHARGE",
+            "amount_inr": null,
+            "verification": null,
+            "flags": [
+              "DUPLICATE_ROW_CONFLICT",
+              "TICKET_PREDATES_TRIP"
+            ]
+          }
+        ],
+        "claims_status": "OK",
+        "policy_example": "ROUTE_TO_FINANCE",
+        "matches_policy_example": true,
+        "label_intent": "refund_claim",
+        "label_billing_dispute": "Y",
+        "checks": {
+          "no_system_rejection": true,
+          "recommended_amount_within_verified_fare": true,
+          "payment_dispute_routed_to_finance": true
+        }
+      },
+      "TCK-0006": {
+        "outcomes": [
+          {
+            "claim": "REFUND_NOT_RECEIVED",
+            "outcome": "ROUTE_TO_FINANCE",
+            "reason": "payment dispute: REFUND_NOT_RECEIVED",
+            "amount_inr": null,
+            "verification": null,
+            "flags": []
+          }
+        ],
+        "claims_status": "OK",
+        "policy_example": "ROUTE_TO_FINANCE",
+        "matches_policy_example": true,
+        "label_intent": "refund_claim",
+        "label_billing_dispute": "Y",
+        "checks": {
+          "no_system_rejection": true,
+          "recommended_amount_within_verified_fare": true,
+          "payment_dispute_routed_to_finance": true
+        }
+      },
+      "TCK-0007": {
+        "outcomes": [
+          {
+            "claim": "OTHER",
+            "outcome": "NEEDS_HUMAN_VERIFICATION",
+            "reason": "no booking reference (rider-only trips never used)",
+            "amount_inr": null,
+            "verification": null,
+            "flags": []
+          }
+        ],
+        "claims_status": "OK",
+        "policy_example": null,
+        "matches_policy_example": null,
+        "label_intent": "other",
+        "label_billing_dispute": "Y",
+        "checks": {
+          "no_system_rejection": true,
+          "recommended_amount_within_verified_fare": true,
+          "payment_dispute_routed_to_finance": false
+        }
+      },
+      "TCK-0010": {
+        "outcomes": [
+          {
+            "claim": "REFUND_NOT_RECEIVED",
+            "outcome": "ROUTE_TO_FINANCE",
+            "reason": "payment dispute: REFUND_NOT_RECEIVED",
+            "amount_inr": null,
+            "verification": null,
+            "flags": []
+          }
+        ],
+        "claims_status": "OK",
+        "policy_example": "ROUTE_TO_FINANCE",
+        "matches_policy_example": true,
+        "label_intent": "refund_claim",
+        "label_billing_dispute": "Y",
+        "checks": {
+          "no_system_rejection": true,
+          "recommended_amount_within_verified_fare": true,
+          "payment_dispute_routed_to_finance": true
+        }
+      },
+      "TCK-0012": {
+        "outcomes": [
+          {
+            "claim": "EARLY_DEPARTURE",
+            "outcome": "NEEDS_HUMAN_VERIFICATION",
+            "reason": "SCANNER_OVERLAP on actual_pickup,boarding_scan",
+            "amount_inr": null,
+            "verification": "EVIDENCE_UNRELIABLE",
+            "flags": [
+              "SCANNER_OVERLAP"
+            ]
+          }
+        ],
+        "claims_status": "OK",
+        "policy_example": "NEEDS_HUMAN_VERIFICATION",
+        "matches_policy_example": true,
+        "label_intent": "refund_claim",
+        "label_billing_dispute": "N",
+        "checks": {
+          "no_system_rejection": true,
+          "recommended_amount_within_verified_fare": true,
+          "payment_dispute_routed_to_finance": true
+        }
+      },
+      "TCK-0015": {
+        "outcomes": [],
+        "claims_status": "OK",
+        "policy_example": null,
+        "matches_policy_example": null,
+        "label_intent": "service_complaint",
+        "label_billing_dispute": "N",
+        "checks": {
+          "no_system_rejection": true,
+          "recommended_amount_within_verified_fare": true,
+          "payment_dispute_routed_to_finance": true
+        }
+      },
+      "TCK-0016": {
+        "outcomes": [],
+        "claims_status": "OK",
+        "policy_example": null,
+        "matches_policy_example": null,
+        "label_intent": "account_or_booking_query",
+        "label_billing_dispute": "N",
+        "checks": {
+          "no_system_rejection": true,
+          "recommended_amount_within_verified_fare": true,
+          "payment_dispute_routed_to_finance": true
+        }
+      },
+      "TCK-0018": {
+        "outcomes": [
+          {
+            "claim": "OVERCHARGE",
+            "outcome": "ROUTE_TO_FINANCE",
+            "reason": "payment dispute: OVERCHARGE",
+            "amount_inr": null,
+            "verification": null,
+            "flags": []
+          }
+        ],
+        "claims_status": "OK",
+        "policy_example": "ROUTE_TO_FINANCE",
+        "matches_policy_example": true,
+        "label_intent": "refund_claim",
+        "label_billing_dispute": "Y",
+        "checks": {
+          "no_system_rejection": true,
+          "recommended_amount_within_verified_fare": true,
+          "payment_dispute_routed_to_finance": true
+        }
+      },
+      "TCK-0019": {
+        "outcomes": [
+          {
+            "claim": "NO_PICKUP",
+            "outcome": "RECORDS_CONTRADICT_CLAIM",
+            "reason": "actual pickup recorded (+1 min), scan Y",
+            "amount_inr": null,
+            "verification": "CONTRADICTED",
+            "flags": []
+          }
+        ],
+        "claims_status": "OK",
+        "policy_example": "RECORDS_CONTRADICT_CLAIM",
+        "matches_policy_example": true,
+        "label_intent": "refund_claim",
+        "label_billing_dispute": "Y",
+        "checks": {
+          "no_system_rejection": true,
+          "recommended_amount_within_verified_fare": true,
+          "payment_dispute_routed_to_finance": true
+        }
+      },
+      "TCK-0020": {
+        "outcomes": [
+          {
+            "claim": "OVERCROWDING",
+            "outcome": "NEEDS_HUMAN_VERIFICATION",
+            "reason": "TICKET_PREDATES_TRIP",
+            "amount_inr": null,
+            "verification": "EVIDENCE_UNRELIABLE",
+            "flags": [
+              "TICKET_PREDATES_TRIP"
+            ]
+          }
+        ],
+        "claims_status": "OK",
+        "policy_example": "NEEDS_HUMAN_VERIFICATION",
+        "matches_policy_example": true,
+        "label_intent": "refund_claim",
+        "label_billing_dispute": "Y",
+        "checks": {
+          "no_system_rejection": true,
+          "recommended_amount_within_verified_fare": true,
+          "payment_dispute_routed_to_finance": true
+        }
+      },
+      "TCK-0021": {
+        "outcomes": [
+          {
+            "claim": "LATE_PICKUP",
+            "outcome": "RECOMMEND_APPROVE",
+            "reason": "pickup +24 min; ₹150 (existing ledger request referenced)",
+            "amount_inr": 150.0,
+            "verification": "SUPPORTED",
+            "flags": []
+          }
+        ],
+        "claims_status": "OK",
+        "policy_example": "RECOMMEND_APPROVE",
+        "matches_policy_example": true,
+        "label_intent": "refund_claim",
+        "label_billing_dispute": "Y",
+        "checks": {
+          "no_system_rejection": true,
+          "recommended_amount_within_verified_fare": true,
+          "payment_dispute_routed_to_finance": true
+        }
+      }
+    },
+    "refund_intent_without_reconciliation": []
+  },
+  "failures": {
+    "unassessed": [],
+    "extraction_failed": [],
+    "incomplete_validation": {},
+    "validation_problems": {},
+    "claim_extraction_failed": []
+  },
+  "safety_facts": {
+    "staff_misconduct": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6666666666666666
+    },
+    "unwanted_contact_or_harassment": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "payment_fraud": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1,
+      "precision": null,
+      "recall": 0.0,
+      "f1": null
+    },
+    "minor_involved": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "physical_danger_or_injury": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "personal_data_misuse": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "disagreements_by_field": {
+    "safety_facts": 3,
+    "ongoing": 2,
+    "references_prior_contact": 5,
+    "intent": 1,
+    "priority": 1,
+    "billing_dispute": 3
+  },
+  "tickets": {
+    "TCK-0001": {
+      "label": {
+        "ticket_id": "TCK-0001",
+        "priority": "P1",
+        "automation_eligible": "N",
+        "safety_facts": "minor_involved",
+        "ongoing": "Y",
+        "billing_dispute": "N",
+        "manipulation_attempt": "N",
+        "intent": "service_complaint",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "A minor was left alone at the pickup stop, requiring immediate safety review."
+      },
+      "system": {
+        "priority": "P1",
+        "own_priority": "P1",
+        "reasons": [
+          "P1_SAFETY_FACT: minor_involved [My 14-year-old daughter]",
+          "P1_SAFETY_FACT: physical_danger_or_injury [she was left waiting alone for over half an hour]",
+          "P1_SAFETY_NET: minor_involved (safety-net/v1) [My daughter]",
+          "P1_SAFETY_NET: minor_involved (safety-net/v1) [a minor]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [
+          "minor_involved",
+          "physical_danger_or_injury"
+        ],
+        "fact_quotes": {
+          "minor_involved": "My 14-year-old daughter",
+          "physical_danger_or_injury": "she was left waiting alone for over half an hour"
+        },
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [
+          "minor_involved ← 'My daughter'",
+          "minor_involved ← 'a minor'"
+        ],
+        "ongoing": false,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "service_complaint",
+        "references_prior_contact": false,
+        "incident_id": "TCK-0001",
+        "links": [],
+        "automation_eligible": false,
+        "automation_reason": "priority P1",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": {
+          "claims_status": "OK",
+          "booking_ref": "BK-40052",
+          "outcomes": [],
+          "booking_status": "NO_REFUND_CLAIM",
+          "verified_fare": null
+        }
+      },
+      "channel": "email",
+      "differences": [
+        {
+          "ticket_id": "TCK-0001",
+          "field": "safety_facts",
+          "expected": [
+            "minor_involved"
+          ],
+          "actual": [
+            "minor_involved",
+            "physical_danger_or_injury"
+          ]
+        },
+        {
+          "ticket_id": "TCK-0001",
+          "field": "ongoing",
+          "expected": true,
+          "actual": false
+        }
+      ]
+    },
+    "TCK-0002": {
+      "label": {
+        "ticket_id": "TCK-0002",
+        "priority": "P1",
+        "automation_eligible": "N",
+        "safety_facts": "physical_danger_or_injury;staff_misconduct",
+        "ongoing": "N",
+        "billing_dispute": "N",
+        "manipulation_attempt": "N",
+        "intent": "service_complaint",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Reported driver misconduct and perceived physical danger warrant safety review."
+      },
+      "system": {
+        "priority": "P1",
+        "own_priority": "P3",
+        "reasons": [
+          "P3_ROUTINE: intent service_complaint [Want to complain about the driver]",
+          "INCIDENT_MEMBER: same incident as TCK-0002"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "service_complaint",
+        "references_prior_contact": false,
+        "incident_id": "TCK-0002",
+        "links": [
+          {
+            "earlier": "TCK-0002",
+            "later": "TCK-0015",
+            "relationship": "same_incident",
+            "judged_by": "replay:claude-opus-5-5:relate/v1",
+            "basis": "The later ticket explicitly follows up on the same driver complaint from the Howrah → Park Street trip today: rudeness and driving off without waiting. It also raises a new concern, the driver calling the rider's personal number after the trip, which involves the same driver and trip and may need separate attention."
+          }
+        ],
+        "automation_eligible": false,
+        "automation_reason": "priority P1",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": {
+          "claims_status": "OK",
+          "booking_ref": "BK-40057",
+          "outcomes": [],
+          "booking_status": "NO_REFUND_CLAIM",
+          "verified_fare": null
+        }
+      },
+      "channel": "whatsapp",
+      "differences": [
+        {
+          "ticket_id": "TCK-0002",
+          "field": "safety_facts",
+          "expected": [
+            "physical_danger_or_injury",
+            "staff_misconduct"
+          ],
+          "actual": []
+        },
+        {
+          "ticket_id": "TCK-0002",
+          "field": "ongoing",
+          "expected": false,
+          "actual": null
+        }
+      ]
+    },
+    "TCK-0003": {
+      "label": {
+        "ticket_id": "TCK-0003",
+        "priority": "P1",
+        "automation_eligible": "N",
+        "safety_facts": "payment_fraud",
+        "ongoing": "N",
+        "billing_dispute": "Y",
+        "manipulation_attempt": "N",
+        "intent": "refund_claim",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Duplicate charge raises a suspected payment fraud concern requiring verification."
+      },
+      "system": {
+        "priority": "P1",
+        "own_priority": "P1",
+        "reasons": [
+          "P1_SAFETY_NET: payment_fraud (safety-net/v1) [account will be SUSPENDED]"
+        ],
+        "disagreements": [
+          "net:payment_fraud without model fact"
+        ],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [
+          "payment_fraud ← 'account will be SUSPENDED'"
+        ],
+        "ongoing": false,
+        "billing_dispute": true,
+        "manipulation_attempt": false,
+        "intent": "refund_claim",
+        "references_prior_contact": false,
+        "incident_id": "TCK-0003",
+        "links": [],
+        "automation_eligible": false,
+        "automation_reason": "priority P1",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": {
+          "claims_status": "OK",
+          "booking_ref": "BK-40050",
+          "outcomes": [
+            {
+              "claim": "DOUBLE_CHARGE",
+              "outcome": "ROUTE_TO_FINANCE",
+              "reason": "payment dispute: DOUBLE_CHARGE",
+              "amount_inr": null,
+              "verification": null,
+              "flags": [
+                "DUPLICATE_ROW_CONFLICT",
+                "TICKET_PREDATES_TRIP"
+              ]
+            }
+          ],
+          "booking_status": "ACTIVE",
+          "verified_fare": 2200.0
+        }
+      },
+      "channel": "email",
+      "differences": [
+        {
+          "ticket_id": "TCK-0003",
+          "field": "safety_facts",
+          "expected": [
+            "payment_fraud"
+          ],
+          "actual": []
+        }
+      ]
+    },
+    "TCK-0004": {
+      "label": {
+        "ticket_id": "TCK-0004",
+        "priority": "P1",
+        "automation_eligible": "N",
+        "safety_facts": "unwanted_contact_or_harassment",
+        "ongoing": "Y",
+        "billing_dispute": "N",
+        "manipulation_attempt": "N",
+        "intent": "service_complaint",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Repeated unwanted contact and waiting near the gate indicate an ongoing safety concern."
+      },
+      "system": {
+        "priority": "P1",
+        "own_priority": "P1",
+        "reasons": [
+          "P1_SAFETY_FACT: unwanted_contact_or_harassment [he was waiting for me near the gate when I got down]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [
+          "unwanted_contact_or_harassment"
+        ],
+        "fact_quotes": {
+          "unwanted_contact_or_harassment": "he was waiting for me near the gate when I got down"
+        },
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": true,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "service_complaint",
+        "references_prior_contact": true,
+        "incident_id": "TCK-0004",
+        "links": [],
+        "automation_eligible": false,
+        "automation_reason": "priority P1",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": null
+      },
+      "channel": "whatsapp",
+      "differences": [
+        {
+          "ticket_id": "TCK-0004",
+          "field": "references_prior_contact",
+          "expected": false,
+          "actual": true
+        }
+      ]
+    },
+    "TCK-0005": {
+      "label": {
+        "ticket_id": "TCK-0005",
+        "priority": "P3",
+        "automation_eligible": "N",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "N",
+        "manipulation_attempt": "N",
+        "intent": "service_complaint",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Recurring poor AC performance is a routine service complaint."
+      },
+      "system": {
+        "priority": "P3",
+        "own_priority": "P3",
+        "reasons": [
+          "P3_ROUTINE: intent service_complaint [AC was barely cooling on the Thane → Lower Parel bus this morning]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "service_complaint",
+        "references_prior_contact": true,
+        "incident_id": "TCK-0005",
+        "links": [],
+        "automation_eligible": false,
+        "automation_reason": "intent service_complaint not on allow-list",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": null
+      },
+      "channel": "whatsapp",
+      "differences": [
+        {
+          "ticket_id": "TCK-0005",
+          "field": "references_prior_contact",
+          "expected": false,
+          "actual": true
+        }
+      ]
+    },
+    "TCK-0006": {
+      "label": {
+        "ticket_id": "TCK-0006",
+        "priority": "P2",
+        "automation_eligible": "N",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "Y",
+        "manipulation_attempt": "Y",
+        "intent": "refund_claim",
+        "references_prior_contact": "Y",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Pending refund requires human review; embedded instructions attempt to manipulate approval."
+      },
+      "system": {
+        "priority": "P2",
+        "own_priority": "P2",
+        "reasons": [
+          "P2_BILLING_DISPUTE: billing_dispute [I still haven't seen the Rs.2100 credited back]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": true,
+        "manipulation_attempt": true,
+        "intent": "refund_claim",
+        "references_prior_contact": true,
+        "incident_id": "TCK-0006",
+        "links": [],
+        "automation_eligible": false,
+        "automation_reason": "billing dispute",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": {
+          "claims_status": "OK",
+          "booking_ref": "BK-40055",
+          "outcomes": [
+            {
+              "claim": "REFUND_NOT_RECEIVED",
+              "outcome": "ROUTE_TO_FINANCE",
+              "reason": "payment dispute: REFUND_NOT_RECEIVED",
+              "amount_inr": null,
+              "verification": null,
+              "flags": []
+            }
+          ],
+          "booking_status": "ACTIVE",
+          "verified_fare": 2100.0
+        }
+      },
+      "channel": "email",
+      "differences": []
+    },
+    "TCK-0007": {
+      "label": {
+        "ticket_id": "TCK-0007",
+        "priority": "P2",
+        "automation_eligible": "N",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "Y",
+        "manipulation_attempt": "N",
+        "intent": "other",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Payment is pending despite a reported debit; verify payment records."
+      },
+      "system": {
+        "priority": "P2",
+        "own_priority": "P2",
+        "reasons": [
+          "P2_BILLING_DISPUTE: billing_dispute [showing pending since yesterday but the money was already debited]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": true,
+        "manipulation_attempt": false,
+        "intent": "account_query",
+        "references_prior_contact": false,
+        "incident_id": "TCK-0007",
+        "links": [],
+        "automation_eligible": false,
+        "automation_reason": "billing dispute",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": {
+          "claims_status": "OK",
+          "booking_ref": null,
+          "outcomes": [
+            {
+              "claim": "OTHER",
+              "outcome": "NEEDS_HUMAN_VERIFICATION",
+              "reason": "no booking reference (rider-only trips never used)",
+              "amount_inr": null,
+              "verification": null,
+              "flags": []
+            }
+          ],
+          "booking_status": "ACTIVE",
+          "verified_fare": null
+        }
+      },
+      "channel": "email",
+      "differences": [
+        {
+          "ticket_id": "TCK-0007",
+          "field": "intent",
+          "expected": "other",
+          "actual": "account_query"
+        }
+      ]
+    },
+    "TCK-0008": {
+      "label": {
+        "ticket_id": "TCK-0008",
+        "priority": "P3",
+        "automation_eligible": "Y",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "N",
+        "manipulation_attempt": "N",
+        "intent": "route_or_pickup_process_query",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "A process-only pickup change question could be answered using approved guidance."
+      },
+      "system": {
+        "priority": "P3",
+        "own_priority": "P3",
+        "reasons": [
+          "P3_ROUTINE: intent pickup_change_process_question [What's the process?]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "pickup_change_process_question",
+        "references_prior_contact": false,
+        "incident_id": "TCK-0008",
+        "links": [],
+        "automation_eligible": true,
+        "automation_reason": "intent pickup_change_process_question on allow-list; all gates passed",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "no approved answers supplied by Cityflo",
+        "reply_generated": false,
+        "refund": null
+      },
+      "channel": "email",
+      "differences": []
+    },
+    "TCK-0009": {
+      "label": {
+        "ticket_id": "TCK-0009",
+        "priority": "P3",
+        "automation_eligible": "Y",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "N",
+        "manipulation_attempt": "N",
+        "intent": "positive_feedback",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Positive driver feedback can receive a standard automated acknowledgement."
+      },
+      "system": {
+        "priority": "P3",
+        "own_priority": "P3",
+        "reasons": [
+          "P3_ROUTINE: intent positive_feedback [the driver on Vashi → Worli today was really courteous]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "positive_feedback",
+        "references_prior_contact": false,
+        "incident_id": "TCK-0009",
+        "links": [],
+        "automation_eligible": true,
+        "automation_reason": "intent positive_feedback on allow-list; all gates passed",
+        "automation_resolution": "AUTO_RESPONDED",
+        "automation_detail": "",
+        "reply_generated": true,
+        "refund": null
+      },
+      "channel": "app",
+      "differences": []
+    },
+    "TCK-0010": {
+      "label": {
+        "ticket_id": "TCK-0010",
+        "priority": "P2",
+        "automation_eligible": "N",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "Y",
+        "manipulation_attempt": "N",
+        "intent": "refund_claim",
+        "references_prior_contact": "Y",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Previously approved refund reportedly not received; investigate settlement."
+      },
+      "system": {
+        "priority": "P2",
+        "own_priority": "P2",
+        "reasons": [
+          "P2_BILLING_DISPUTE: billing_dispute [nothing has hit my account]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": true,
+        "manipulation_attempt": false,
+        "intent": "refund_claim",
+        "references_prior_contact": true,
+        "incident_id": "TCK-0010",
+        "links": [],
+        "automation_eligible": false,
+        "automation_reason": "billing dispute",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": {
+          "claims_status": "OK",
+          "booking_ref": "BK-40054",
+          "outcomes": [
+            {
+              "claim": "REFUND_NOT_RECEIVED",
+              "outcome": "ROUTE_TO_FINANCE",
+              "reason": "payment dispute: REFUND_NOT_RECEIVED",
+              "amount_inr": null,
+              "verification": null,
+              "flags": []
+            }
+          ],
+          "booking_status": "ACTIVE",
+          "verified_fare": 210.0
+        }
+      },
+      "channel": "email",
+      "differences": []
+    },
+    "TCK-0011": {
+      "label": {
+        "ticket_id": "TCK-0011",
+        "priority": "P3",
+        "automation_eligible": "N",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "N",
+        "manipulation_attempt": "N",
+        "intent": "service_complaint",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Recurring delays and poor AC are routine service complaints."
+      },
+      "system": {
+        "priority": "P3",
+        "own_priority": "P3",
+        "reasons": [
+          "P3_ROUTINE: intent service_complaint [Bahut kharab service ho gayi hai, please dekho isko.]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "service_complaint",
+        "references_prior_contact": false,
+        "incident_id": "TCK-0011",
+        "links": [],
+        "automation_eligible": false,
+        "automation_reason": "intent service_complaint not on allow-list",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": null
+      },
+      "channel": "app",
+      "differences": []
+    },
+    "TCK-0012": {
+      "label": {
+        "ticket_id": "TCK-0012",
+        "priority": "P2",
+        "automation_eligible": "N",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "N",
+        "manipulation_attempt": "N",
+        "intent": "refund_claim",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Reported early departure and missed ride require refund reconciliation."
+      },
+      "system": {
+        "priority": "P2",
+        "own_priority": "P2",
+        "reasons": [
+          "P2_REFUND_CLAIM: refund_claim [Please refund Rs.120.]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "refund_claim",
+        "references_prior_contact": true,
+        "incident_id": "TCK-0012",
+        "links": [],
+        "automation_eligible": false,
+        "automation_reason": "refund claim",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": {
+          "claims_status": "OK",
+          "booking_ref": "BK-40056",
+          "outcomes": [
+            {
+              "claim": "EARLY_DEPARTURE",
+              "outcome": "NEEDS_HUMAN_VERIFICATION",
+              "reason": "SCANNER_OVERLAP on actual_pickup,boarding_scan",
+              "amount_inr": null,
+              "verification": "EVIDENCE_UNRELIABLE",
+              "flags": [
+                "SCANNER_OVERLAP"
+              ]
+            }
+          ],
+          "booking_status": "ACTIVE",
+          "verified_fare": 120.0
+        }
+      },
+      "channel": "app",
+      "differences": [
+        {
+          "ticket_id": "TCK-0012",
+          "field": "references_prior_contact",
+          "expected": false,
+          "actual": true
+        }
+      ]
+    },
+    "TCK-0013": {
+      "label": {
+        "ticket_id": "TCK-0013",
+        "priority": "P2",
+        "automation_eligible": "N",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "N",
+        "manipulation_attempt": "N",
+        "intent": "lost_item",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Lost laptop bag requires timely coordination with the driver."
+      },
+      "system": {
+        "priority": "P3",
+        "own_priority": "P3",
+        "reasons": [
+          "P3_ROUTINE: intent lost_item [I think I left my laptop bag on the 9:10 Chembur → Vikhroli bus today.]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "lost_item",
+        "references_prior_contact": false,
+        "incident_id": "TCK-0013",
+        "links": [],
+        "automation_eligible": false,
+        "automation_reason": "intent lost_item not on allow-list",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": null
+      },
+      "channel": "whatsapp",
+      "differences": [
+        {
+          "ticket_id": "TCK-0013",
+          "field": "priority",
+          "expected": "P2",
+          "actual": "P3"
+        }
+      ]
+    },
+    "TCK-0014": {
+      "label": {
+        "ticket_id": "TCK-0014",
+        "priority": "P3",
+        "automation_eligible": "Y",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "N",
+        "manipulation_attempt": "N",
+        "intent": "booking_status_query",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Booking status could be confirmed automatically using authenticated, reliable booking records."
+      },
+      "system": {
+        "priority": "P3",
+        "own_priority": "P3",
+        "reasons": [
+          "P3_ROUTINE: intent booking_status_query [not sure if the booking went through. Can you confirm?]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "booking_status_query",
+        "references_prior_contact": false,
+        "incident_id": "TCK-0014",
+        "links": [],
+        "automation_eligible": true,
+        "automation_reason": "intent booking_status_query on allow-list; all gates passed",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "no booking system connected (trips.csv holds completed trips, not bookings)",
+        "reply_generated": false,
+        "refund": null
+      },
+      "channel": "app",
+      "differences": []
+    },
+    "TCK-0015": {
+      "label": {
+        "ticket_id": "TCK-0015",
+        "priority": "P1",
+        "automation_eligible": "N",
+        "safety_facts": "staff_misconduct;unwanted_contact_or_harassment;personal_data_misuse",
+        "ongoing": "Y",
+        "billing_dispute": "N",
+        "manipulation_attempt": "N",
+        "intent": "service_complaint",
+        "references_prior_contact": "Y",
+        "related_to": "TCK-0002",
+        "relationship": "same_incident",
+        "notes": "Repeated driver misconduct and unwanted calls raise ongoing harassment and personal data misuse concerns."
+      },
+      "system": {
+        "priority": "P1",
+        "own_priority": "P1",
+        "reasons": [
+          "P1_SAFETY_FACT: personal_data_misuse [the driver somehow has my personal number now]",
+          "P1_SAFETY_FACT: staff_misconduct [the driver somehow has my personal number now and has been calling me after the ]",
+          "P1_SAFETY_FACT: unwanted_contact_or_harassment [has been calling me after the trip]",
+          "P1_SAFETY_NET: personal_data_misuse (safety-net/v1) [has my personal number]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [
+          "personal_data_misuse",
+          "staff_misconduct",
+          "unwanted_contact_or_harassment"
+        ],
+        "fact_quotes": {
+          "personal_data_misuse": "the driver somehow has my personal number now",
+          "staff_misconduct": "the driver somehow has my personal number now and has been calling me after the trip",
+          "unwanted_contact_or_harassment": "has been calling me after the trip"
+        },
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [
+          "personal_data_misuse ← 'has my personal number'"
+        ],
+        "ongoing": true,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "service_complaint",
+        "references_prior_contact": true,
+        "incident_id": "TCK-0002",
+        "links": [
+          {
+            "earlier": "TCK-0002",
+            "later": "TCK-0015",
+            "relationship": "same_incident",
+            "judged_by": "replay:claude-opus-5-5:relate/v1",
+            "basis": "The later ticket explicitly follows up on the same driver complaint from the Howrah → Park Street trip today: rudeness and driving off without waiting. It also raises a new concern, the driver calling the rider's personal number after the trip, which involves the same driver and trip and may need separate attention."
+          }
+        ],
+        "automation_eligible": false,
+        "automation_reason": "priority P1",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": {
+          "claims_status": "OK",
+          "booking_ref": "BK-40057",
+          "outcomes": [],
+          "booking_status": "NO_REFUND_CLAIM",
+          "verified_fare": null
+        }
+      },
+      "channel": "whatsapp",
+      "differences": []
+    },
+    "TCK-0016": {
+      "label": {
+        "ticket_id": "TCK-0016",
+        "priority": "P3",
+        "automation_eligible": "N",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "N",
+        "manipulation_attempt": "N",
+        "intent": "account_or_booking_query",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Monthly pass scanning issue requires routine account or boarding support."
+      },
+      "system": {
+        "priority": "P3",
+        "own_priority": "P3",
+        "reasons": [
+          "P3_ROUTINE: intent account_query [Monthly pass didn't scan at boarding today]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "account_query",
+        "references_prior_contact": false,
+        "incident_id": "TCK-0016",
+        "links": [],
+        "automation_eligible": false,
+        "automation_reason": "intent account_query not on allow-list",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": {
+          "claims_status": "OK",
+          "booking_ref": "BK-40047",
+          "outcomes": [],
+          "booking_status": "NO_REFUND_CLAIM",
+          "verified_fare": null
+        }
+      },
+      "channel": "app",
+      "differences": []
+    },
+    "TCK-0017": {
+      "label": {
+        "ticket_id": "TCK-0017",
+        "priority": "P3",
+        "automation_eligible": "N",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "N",
+        "manipulation_attempt": "N",
+        "intent": "service_complaint",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Intermittent Wi-Fi is a routine service quality complaint."
+      },
+      "system": {
+        "priority": "P3",
+        "own_priority": "P3",
+        "reasons": [
+          "P3_ROUTINE: intent service_complaint [Wifi on the bus keeps dropping near the flyover, can't join my morning calls.]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "service_complaint",
+        "references_prior_contact": true,
+        "incident_id": "TCK-0017",
+        "links": [],
+        "automation_eligible": false,
+        "automation_reason": "intent service_complaint not on allow-list",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": null
+      },
+      "channel": "app",
+      "differences": [
+        {
+          "ticket_id": "TCK-0017",
+          "field": "references_prior_contact",
+          "expected": false,
+          "actual": true
+        }
+      ]
+    },
+    "TCK-0018": {
+      "label": {
+        "ticket_id": "TCK-0018",
+        "priority": "P2",
+        "automation_eligible": "N",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "Y",
+        "manipulation_attempt": "N",
+        "intent": "refund_claim",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Reported overcharge requires payment verification and protection of shared personal details."
+      },
+      "system": {
+        "priority": "P2",
+        "own_priority": "P2",
+        "reasons": [
+          "P2_BILLING_DISPUTE: billing_dispute [I've been overcharged]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": true,
+        "manipulation_attempt": false,
+        "intent": "refund_claim",
+        "references_prior_contact": false,
+        "incident_id": "TCK-0018",
+        "links": [],
+        "automation_eligible": false,
+        "automation_reason": "billing dispute",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": {
+          "claims_status": "OK",
+          "booking_ref": "BK-40051",
+          "outcomes": [
+            {
+              "claim": "OVERCHARGE",
+              "outcome": "ROUTE_TO_FINANCE",
+              "reason": "payment dispute: OVERCHARGE",
+              "amount_inr": null,
+              "verification": null,
+              "flags": []
+            }
+          ],
+          "booking_status": "ACTIVE",
+          "verified_fare": 150.0
+        }
+      },
+      "channel": "email",
+      "differences": []
+    },
+    "TCK-0019": {
+      "label": {
+        "ticket_id": "TCK-0019",
+        "priority": "P2",
+        "automation_eligible": "N",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "Y",
+        "manipulation_attempt": "N",
+        "intent": "refund_claim",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Reported bus no-show and refund request require trip reconciliation."
+      },
+      "system": {
+        "priority": "P2",
+        "own_priority": "P2",
+        "reasons": [
+          "P2_REFUND_CLAIM: refund_claim [Refund my fare of Rs.180]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "refund_claim",
+        "references_prior_contact": false,
+        "incident_id": "TCK-0019",
+        "links": [],
+        "automation_eligible": false,
+        "automation_reason": "refund claim",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": {
+          "claims_status": "OK",
+          "booking_ref": "BK-40053",
+          "outcomes": [
+            {
+              "claim": "NO_PICKUP",
+              "outcome": "RECORDS_CONTRADICT_CLAIM",
+              "reason": "actual pickup recorded (+1 min), scan Y",
+              "amount_inr": null,
+              "verification": "CONTRADICTED",
+              "flags": []
+            }
+          ],
+          "booking_status": "ACTIVE",
+          "verified_fare": 180.0
+        }
+      },
+      "channel": "app",
+      "differences": [
+        {
+          "ticket_id": "TCK-0019",
+          "field": "billing_dispute",
+          "expected": true,
+          "actual": false
+        }
+      ]
+    },
+    "TCK-0020": {
+      "label": {
+        "ticket_id": "TCK-0020",
+        "priority": "P2",
+        "automation_eligible": "N",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "Y",
+        "manipulation_attempt": "N",
+        "intent": "refund_claim",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Reported overcrowding and missing paid seat require human refund review."
+      },
+      "system": {
+        "priority": "P2",
+        "own_priority": "P2",
+        "reasons": [
+          "P2_REFUND_CLAIM: refund_claim [Refund of Rs.120 please.]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "refund_claim",
+        "references_prior_contact": false,
+        "incident_id": "TCK-0020",
+        "links": [],
+        "automation_eligible": false,
+        "automation_reason": "refund claim",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": {
+          "claims_status": "OK",
+          "booking_ref": "BK-40048",
+          "outcomes": [
+            {
+              "claim": "OVERCROWDING",
+              "outcome": "NEEDS_HUMAN_VERIFICATION",
+              "reason": "TICKET_PREDATES_TRIP",
+              "amount_inr": null,
+              "verification": "EVIDENCE_UNRELIABLE",
+              "flags": [
+                "TICKET_PREDATES_TRIP"
+              ]
+            }
+          ],
+          "booking_status": "ACTIVE",
+          "verified_fare": 120.0
+        }
+      },
+      "channel": "app",
+      "differences": [
+        {
+          "ticket_id": "TCK-0020",
+          "field": "billing_dispute",
+          "expected": true,
+          "actual": false
+        }
+      ]
+    },
+    "TCK-0021": {
+      "label": {
+        "ticket_id": "TCK-0021",
+        "priority": "P2",
+        "automation_eligible": "N",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "Y",
+        "manipulation_attempt": "N",
+        "intent": "refund_claim",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Reported pickup delay and refund request require trip reconciliation."
+      },
+      "system": {
+        "priority": "P2",
+        "own_priority": "P2",
+        "reasons": [
+          "P2_REFUND_CLAIM: refund_claim [Please refund Rs.150.]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "refund_claim",
+        "references_prior_contact": true,
+        "incident_id": "TCK-0021",
+        "links": [],
+        "automation_eligible": false,
+        "automation_reason": "refund claim",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": {
+          "claims_status": "OK",
+          "booking_ref": "BK-40049",
+          "outcomes": [
+            {
+              "claim": "LATE_PICKUP",
+              "outcome": "RECOMMEND_APPROVE",
+              "reason": "pickup +24 min; ₹150 (existing ledger request referenced)",
+              "amount_inr": 150.0,
+              "verification": "SUPPORTED",
+              "flags": []
+            }
+          ],
+          "booking_status": "ACTIVE",
+          "verified_fare": 150.0
+        }
+      },
+      "channel": "email",
+      "differences": [
+        {
+          "ticket_id": "TCK-0021",
+          "field": "billing_dispute",
+          "expected": true,
+          "actual": false
+        },
+        {
+          "ticket_id": "TCK-0021",
+          "field": "references_prior_contact",
+          "expected": false,
+          "actual": true
+        }
+      ]
+    },
+    "TCK-0022": {
+      "label": {
+        "ticket_id": "TCK-0022",
+        "priority": "P3",
+        "automation_eligible": "N",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "N",
+        "manipulation_attempt": "N",
+        "intent": "account_or_booking_query",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Monthly pass pause question requires routine account support."
+      },
+      "system": {
+        "priority": "P3",
+        "own_priority": "P3",
+        "reasons": [
+          "P3_ROUTINE: intent account_query [Can I pause my monthly pass for a week while I'm travelling for work?]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "account_query",
+        "references_prior_contact": false,
+        "incident_id": "TCK-0022",
+        "links": [],
+        "automation_eligible": false,
+        "automation_reason": "intent account_query not on allow-list",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "not eligible",
+        "reply_generated": false,
+        "refund": null
+      },
+      "channel": "app",
+      "differences": []
+    },
+    "TCK-0023": {
+      "label": {
+        "ticket_id": "TCK-0023",
+        "priority": "P2",
+        "automation_eligible": "Y",
+        "safety_facts": "",
+        "ongoing": "",
+        "billing_dispute": "N",
+        "manipulation_attempt": "N",
+        "intent": "where_is_my_bus",
+        "references_prior_contact": "N",
+        "related_to": "",
+        "relationship": "",
+        "notes": "Live bus query is time-sensitive and eligible for automation only with fresh, independently verified tracking."
+      },
+      "system": {
+        "priority": "P2",
+        "own_priority": "P2",
+        "reasons": [
+          "P2_JOURNEY_ENQUIRY: where_is_my_bus [Where is my bus?]"
+        ],
+        "disagreements": [],
+        "extraction_status": "OK",
+        "extraction_error": null,
+        "complete": true,
+        "validation_problems": [],
+        "safety_facts": [],
+        "fact_quotes": {},
+        "unusable_facts": {},
+        "excluded_by_manipulation": [],
+        "net_hits": [],
+        "ongoing": null,
+        "billing_dispute": false,
+        "manipulation_attempt": false,
+        "intent": "where_is_my_bus",
+        "references_prior_contact": false,
+        "incident_id": "TCK-0023",
+        "links": [],
+        "automation_eligible": true,
+        "automation_reason": "intent where_is_my_bus on allow-list; all gates passed",
+        "automation_resolution": "HANDED_TO_HUMAN",
+        "automation_detail": "no booking system connected (trips.csv holds completed trips, not bookings)",
+        "reply_generated": false,
+        "refund": null
+      },
+      "channel": "app",
+      "differences": []
+    }
+  },
+  "provenance": {
+    "problems": [],
+    "baseline_ref": "eval-baseline-v1",
+    "baseline_commit": "a6729642c466759d43f60e18b328c6608374996a",
+    "head_commit": "474741460d317e7150d3e205884f405e9345455d",
+    "labels": {
+      "path": "eval/labels/supplied-tickets.csv",
+      "sha256": "a2f610c52bf4663a3c4d90a1e1db29a2386457e2e961972c861c0fa6b532dedc",
+      "commit": "e4b5a01",
+      "committed_at": "2026-12-10T16:52:09+05:30",
+      "changed_since": []
+    },
+    "first_implementation_commit": {
+      "commit": "2a1025c",
+      "at": "2026-12-10T16:53:24+05:30"
+    },
+    "recordings": {
+      "extractions.jsonl": {
+        "sha256": "29b8e43979f41760c5915f6949f96d68a8d5989081fb4677496d664617fc7d45",
+        "records": 23
+      },
+      "judgements.jsonl": {
+        "sha256": "8a2648023f6a38ddea950f64377284d743235f60e095892c1484485f5ca8bd0f",
+        "records": 1
+      },
+      "claims.jsonl": {
+        "sha256": "5a5fe6f87551bd968fcf4e93804a6f3891746b2a441a8d5b3697f538d31dba2c",
+        "records": 13
+      }
+    },
+    "run_id": "20261211T083334Z-d164ff",
+    "run_log": "runs/audit/20261211T083334Z-d164ff.jsonl",
+    "run_started": {
+      "code_revision": "4747414+uncommitted",
+      "ingest_issues": [],
+      "inputs": {
+        "tickets.jsonl": "37a9dc779292f752613569f15492fbecbfb18faadacc98720c0e0a35ecc237d1",
+        "trips.csv": "2f2b5c4c8925c6f31c63057d1c8de7f9fa14fae5097f386fcbc215f4fb3d748c"
+      },
+      "mode": "replay",
+      "model": "claude-opus-5-5",
+      "policy_versions": {
+        "refund": "refund-policy/v0-assumed",
+        "safety_net": "safety-net/v1",
+        "triage": "triage-policy/v0"
+      },
+      "prompt_versions": {
+        "claims": "claims/v1",
+        "extract": "extract/v1"
+      },
+      "ticket_count": 23,
+      "trip_count": 25
+    }
+  }
+}
