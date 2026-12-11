@@ -16,7 +16,7 @@ Approved by the maintainer after the baseline evaluation (`eval/report-baseline-
 |---|---|---|---|---|
 | A | `fix/a-recordings-lost-item` | versioned recordings; lost-item urgency (F4); triage policy v0.1 | merged (177aaa2) | [#11](https://github.com/raunjon/cityflow-product-eng-project/pull/11) |
 | B | `fix/b-extract-v2` | `extract/v2`: `ongoing` (F5), `recurring_issue` split from prior contact (F6), `journey_date_reference` (backward compatible) | merged (369da47) | [#12](https://github.com/raunjon/cityflow-product-eng-project/pull/12) |
-| C | `fix/c-payment-not-confirmed` | `claims/v2`: `PAYMENT_NOT_CONFIRMED`, explicit finance routing (F3); refund policy v0.1 | not started | |
+| C | `fix/c-payment-not-confirmed` | `claims/v2`: `PAYMENT_NOT_CONFIRMED`, explicit finance routing (F3); refund policy v0.1 | in review | [#13](https://github.com/raunjon/cityflow-product-eng-project/pull/13) |
 | D | `eval/fixes-v1` | re-evaluation on tag `eval-fixes-v1`; before/after comparison | not started | |
 
 ### F4: lost-item urgency (triage policy v0.1, §3)

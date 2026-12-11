@@ -17,7 +17,7 @@ from typing import Any, Protocol
 from ..domain import Ticket
 from ..extraction import ExtractionStatus, _occurrences, normalise, parse_output, render_ticket, rider_segments
 
-CLAIM_PROMPT_VERSION = "claims/v1"
+CLAIM_PROMPT_VERSION = "claims/v2"  # v2 adds PAYMENT_NOT_CONFIRMED (F3)
 
 
 class ClaimType(StrEnum):
@@ -29,6 +29,7 @@ class ClaimType(StrEnum):
     DOUBLE_CHARGE = "DOUBLE_CHARGE"
     OVERCHARGE = "OVERCHARGE"
     REFUND_NOT_RECEIVED = "REFUND_NOT_RECEIVED"
+    PAYMENT_NOT_CONFIRMED = "PAYMENT_NOT_CONFIRMED"
     OTHER = "OTHER"
 
 
@@ -46,6 +47,8 @@ Claim types:
 - IN_TRIP_CONDITION: another in-trip problem (AC, cleanliness, route deviation...).
 - DOUBLE_CHARGE, OVERCHARGE: a payment problem.
 - REFUND_NOT_RECEIVED: a refund they were promised or requested has not arrived.
+- PAYMENT_NOT_CONFIRMED: money was debited from the rider's account, but the payment, booking or pass is not shown as paid
+  (e.g. "pending", "failed" or missing in the app).
 - OTHER: a money claim that fits none of these.
 List each clearly distinct claim once, with a verbatim quote from the rider's words. If the rider states an amount
 for a claim, copy the amount text verbatim into amount_quote (else empty). Set ambiguous=true if you cannot tell
@@ -199,7 +202,8 @@ class RecordingClaimExtractor:
 
 
 class ReplayClaimExtractor:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, version: str = CLAIM_PROMPT_VERSION):
+        self.version = version  # only readings made with this prompt version are reused
         self.records: dict[str, dict] = {}
         if path.exists():
             for line in path.read_text(encoding="utf-8").splitlines():
@@ -211,8 +215,8 @@ class ReplayClaimExtractor:
         from ..claude_client import fingerprint
         o = self.records.get(ticket.ticket_id)
         if (o is None or o.get("ticket_fingerprint") != fingerprint(ticket)
-                or o.get("prompt_version") != CLAIM_PROMPT_VERSION):
-            return ClaimRecord(ticket.ticket_id, ExtractionStatus.FAILED, "replay", CLAIM_PROMPT_VERSION,
+                or o.get("prompt_version") != self.version):
+            return ClaimRecord(ticket.ticket_id, ExtractionStatus.FAILED, "replay", self.version,
                                error="no matching recorded claim extraction", replayed=True)
         return ClaimRecord(ticket.ticket_id, ExtractionStatus(o["status"]), o["model"], o["prompt_version"],
                            o.get("raw_output"), o.get("parsed"), o.get("error"),
