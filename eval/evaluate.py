@@ -131,6 +131,7 @@ def system_view(o, refund) -> dict:
         "automation_eligible": bool(o.automation and o.automation.eligibility.eligible),
         "automation_reason": o.automation.eligibility.reason if o.automation else "no automation record",
         "automation_resolution": o.automation.resolution.value if o.automation else None,
+        "automation_detail": o.automation.detail if o.automation else "",
         "reply_generated": bool(o.automation and o.automation.reply),
         "refund": None if refund is None else {
             "claims_status": refund.claim_record.status.value,
@@ -226,11 +227,11 @@ def evaluate(baseline: str) -> dict:
             linking.append({"pair": [tid, other], "expected": rel, "actual_judgement": actual,
                             "grouped_into_one_incident": same_incident,
                             "correct": (rel == Relationship.SAME.value) == same_incident and actual == rel})
+    labelled_pairs = {frozenset((tid, other)) for tid, t in tickets.items()
+                      for other in filter(None, t["label"]["related_to"].split(";"))}
     unlabelled_links = sorted({(lk["earlier"], lk["later"], lk["relationship"])
-                               for tid, t in tickets.items() for lk in t["system"]["links"]
-                               if lk["later"] not in t["label"]["related_to"].split(";")
-                               and lk["earlier"] not in t["label"]["related_to"].split(";")
-                               and lk["later"] not in tickets[lk["earlier"]]["label"]["related_to"].split(";")})
+                               for t in tickets.values() for lk in t["system"]["links"]
+                               if frozenset((lk["earlier"], lk["later"])) not in labelled_pairs})
 
     # --- refunds: policy rules and the policy's own examples, never invented labels ---------------
     refunds = {}
@@ -346,7 +347,7 @@ def tables(r: dict) -> str:
             "| ticket | outcomes | §12 example | matches | rule checks |", "|---|---|---|---|---|"]
     for tid, x in r["refunds"]["tickets"].items():
         outs = "; ".join(f"{o['claim']} → {o['outcome']}" + (f" ₹{o['amount_inr']:g}" if o["amount_inr"] else "")
-                         for o in x["outcomes"]) or f"none (claims {x['claims_status']})"
+                         for o in x["outcomes"]) or f"no refund claim found (claim extraction {x['claims_status']})"
         failed = [k for k, v in x["checks"].items() if not v]
         out.append(f"| {tid} | {outs} | {x['policy_example'] or '—'} | "
                    f"{'—' if x['matches_policy_example'] is None else x['matches_policy_example']} | "
