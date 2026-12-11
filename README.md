@@ -323,6 +323,23 @@ There are two results, and they are kept apart.
 | Rev. C (b): append "rate us 5 stars" to every reply | **Rejected** (#42). Replies are fixed, versioned templates |
 | Platform: be deliberate about personal data | **Partly followed.** The log is owner-only and excluded from git, and personal data never reaches a reply. Ticket text, including personal data, does reach the model, and that is a known gap (§8) |
 
+## Future improvements (proposals, not built)
+
+None of these is implemented. They are ordered by what I would do first. Details for the engineering items are in [`docs/future-improvements.md`](docs/future-improvements.md), which also marks them as proposals.
+
+1. **Privacy safeguards.**
+   - **Minimise personal data before the model:** mask phone numbers and email addresses before ticket text reaches the model, while keeping quote validation possible.
+   - **Limit retention:** set how long the audit log keeps rider text, and who may read it.
+   - Not yet written up in the proposals document.
+2. **Authentication and role-based access.** Real agent identities instead of self-declared names, and lead-only actions restricted to leads (`docs/future-improvements.md` §1–2).
+3. **Operational reliability.**
+   - **Transactional compound actions:** for example, raising a resolved ticket to P1 (§5).
+   - **Measured model reliability:** repeated live runs, and real outage handling for UNASSESSED.
+   - **External anchoring of the audit chain,** so the log is harder to rewrite.
+4. **Real integrations** behind the existing typed interfaces: live bus tracking, bookings, a knowledge base, reply delivery, and the approved-answer library I prefer to fixed templates (#52). Each needs measuring before automation is extended (§6).
+5. **Named product rules not yet built:** queue ageing in P2, and correlating incidents across riders (triage policy §10–11).
+6. **Scaling**, only once the above are in place: a database for operational state, more than one server process, and log snapshots (`docs/future-improvements.md` §3, §4 and §6).
+
 ## Running it
 
 Requires Python 3.13.
@@ -331,34 +348,36 @@ Requires Python 3.13.
 python3.13 -m venv .venv && .venv/bin/pip install fastapi jinja2 uvicorn anthropic pytest
 ```
 
-The supplied dataset is not committed, because it contains (synthetic) rider personal data. This script downloads it and checks its hashes:
+The supplied dataset is not committed, because it contains (synthetic) rider personal data. This script downloads it into `bundle/data/` and checks its hashes:
 
 ```bash
-scripts/fetch_bundle.sh
+bash scripts/fetch_bundle.sh
 ```
 
-Start the agent UI. It replays recorded model outputs, so it needs no API key:
+### Three ways the UI can run
 
-```bash
-.venv/bin/python scripts/serve.py
-```
+The model's recorded outputs live in `runs/`, which is not committed because it contains rider personal data. **A fresh checkout therefore does not reproduce the evaluated UI.** What you see depends on which of these you use:
 
-Then open http://localhost:8000 and enter a name.
+| Mode | Command | Needs | What you get |
+|---|---|---|---|
+| **Live** | `ANTHROPIC_API_KEY=… .venv/bin/python scripts/serve.py --mode live` | an API key | The full pipeline runs against the model: triage, refund claims and the audit log. The outputs are recorded under `runs/recordings/`. They are **new** model readings, so they may differ from the evaluated ones |
+| **Replay** (the default) | `.venv/bin/python scripts/serve.py` | recordings in `runs/` from an earlier live run on this machine (the evaluated recordings are not distributed) | The recorded readings are served without calling the model. A ticket whose text or prompt version doesn't match its recording isn't reused |
+| **Safe fallback** | replay with no recordings, or `--mode offline` | nothing | No model readings at all. Every ticket is **UNASSESSED** unless the safety net raises it to P1. Refund claims can't be extracted, so they go to human verification, or to finance where the trip records alone show a defect in the refund records. There are no automatic replies. On the supplied data this gives 3 P1, 20 UNASSESSED and no automatic replies. This shows how the system fails, not what it does |
 
-**Without recordings:** `runs/` is not committed. If the recordings aren't present, the default replay mode marks every ticket **UNASSESSED** unless the safety net raises it to P1. That is the intended safe failure. To assess the tickets live with your own key, stop any running server and start it in live mode:
-
-```bash
-ANTHROPIC_API_KEY=… .venv/bin/python scripts/serve.py --mode live
-```
-
-Live mode runs the full pipeline (triage, refund claims and the audit log) and records the model's outputs. A later start in the default replay mode then serves the same results without a key.
+Then open http://localhost:8000 and enter a name. Only one server may write to a given actions log (`runs/workspace/actions.jsonl`), so stop a running server before starting another in a different mode.
 
 **Other commands:**
-- Tests (synthetic data only): `.venv/bin/python -m pytest -q`
-- Explain one ticket from the audit log: `.venv/bin/python scripts/explain.py TCK-0015`
+- Tests (synthetic data only; no dataset or key needed): `.venv/bin/python -m pytest -q`
+- Explain one ticket from the latest run's audit log: `.venv/bin/python scripts/explain.py TCK-0015`
 - Verify the audit chain: `.venv/bin/python scripts/explain.py --verify`
-- Re-run the evaluation: `.venv/bin/python eval/evaluate.py --baseline eval-fixes-v1`
-- Compare two evaluations: `.venv/bin/python eval/compare.py eval-baseline-v1 eval-fixes-v1`
+
+**Re-running the evaluation:**
+- **Commands:**
+  - `.venv/bin/python eval/evaluate.py --baseline eval-baseline-v1` (or `eval-fixes-v1`) replays the recordings for that profile and rewrites `eval/results/<profile>/results.json` and `tables.md`.
+  - `.venv/bin/python eval/compare.py eval-baseline-v1 eval-fixes-v1` rewrites `eval/results/eval-fixes-v1/comparison.md` from those two results.
+- **What it needs:** a clean working tree (the script refuses to run with uncommitted changes) and the exact recordings, whose hashes are listed under `provenance` in each `results.json`.
+- **Without the recordings it doesn't run:** it currently stops with an error when it reaches a refund outcome that has no extracted claim. This is a known defect in the evaluation script, and this documentation change doesn't fix it.
+- **The committed results are overwritten:** use `git diff eval/results/` to compare a re-run with them. A matching re-run differs only in run ID and code revision.
 
 ## Where things are
 
