@@ -62,6 +62,17 @@ def main(before_ref: str, after_ref: str) -> int:
         return [k for k, v in (x["checks"].items() if x else ()) if not v]
 
     regressions, improvements, other = [], [], []
+    # Safety properties tracked as ticket sets, compared directly: a ticket newly in one is a
+    # regression whether or not any label disagreement changed.
+    sets = (("new unsafe automatic response", lambda r: r["automation"]["unsafe_auto_responses"]),
+            ("new UNASSESSED", lambda r: r["failures"]["unassessed"]),
+            ("new extraction failure", lambda r: r["failures"]["extraction_failed"]),
+            ("new claim extraction failure", lambda r: r["failures"]["claim_extraction_failed"]))
+    for name, get in sets:
+        for tid in sorted(set(get(a)) - set(get(b))):
+            regressions.append((tid, name, "", "no", "yes"))
+        for tid in sorted(set(get(b)) - set(get(a))):
+            improvements.append((tid, name.replace("new ", "resolved "), "", "yes", "no"))
     for tid in sorted(a["tickets"]):
         bt, at = b["tickets"][tid], a["tickets"][tid]
         bf, af = fields(bt), fields(at)

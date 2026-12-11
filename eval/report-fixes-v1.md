@@ -12,7 +12,7 @@ Numbers come from `eval/evaluate.py --baseline eval-fixes-v1`. The side-by-side 
 | | Baseline | After fixes |
 |---|---|---|
 | Code | tag `eval-baseline-v1` → a672964 | tag `eval-fixes-v1` → 7c9cf47 (tasks A–C merged: PRs #11, #12, #13) |
-| Run | `20261211T083351Z-12083a` | `20261211T090854Z-432874` |
+| Run | `20261211T083351Z-12083a` | `20261211T090907Z-ae6960` (the committed results; an earlier identical run, `20261211T090854Z-432874`, differs only in run ID) |
 | Prompts | `extract/v1`, `claims/v1`, `relate/v1` | `extract/v2`, `claims/v2`, `relate/v1` (unchanged) |
 | Recordings | `runs/extractions.jsonl` 29b8e439…, `claims.jsonl` 5a5fe6f8…, `judgements.jsonl` 8a264802… (unchanged) | `runs/recordings/extract-v2/` extractions 67746d37…, judgements 6f274343…; `runs/recordings/claims-v2/` 26251d78… (new, recorded live once) |
 | Policies | triage v0, refund v0-assumed, safety-net v1 | triage **v0.1**, refund **v0.1-assumed**, safety-net v1 |
