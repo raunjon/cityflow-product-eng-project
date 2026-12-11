@@ -12,7 +12,7 @@ from .domain import Intent, Priority, Ticket, TriageView
 from .extraction import ExtractionRecord, ExtractionStatus, Extractor, ValidatedExtraction, validate
 from .related import (Candidate, Judgement, Relationship, RelationshipJudge, UncertainJudge, find_candidates,
                       incidents)
-from .rules import RANK, PriorityDecision, Reason, decide, queue_key, raise_to
+from .rules import RANK, PriorityDecision, Reason, TriageConfig, decide, queue_key, raise_to
 from .safety_net import SafetyNet, SafetyNetResult
 
 
@@ -56,6 +56,7 @@ def view_of(o: TriageOutcome) -> TriageView:
 def triage_all(tickets: list[Ticket], extractor: Extractor, judge: RelationshipJudge | None = None,
                net: SafetyNet | None = None, engine: AutomationEngine | None = None) -> list[TriageOutcome]:
     net = net or SafetyNet()
+    config = TriageConfig.load()
     judge = judge or UncertainJudge()
     engine = engine or build_engine()
 
@@ -64,7 +65,7 @@ def triage_all(tickets: list[Ticket], extractor: Extractor, judge: RelationshipJ
         rec = extractor.extract(t)
         validated = validate(t, rec.parsed) if rec.status is ExtractionStatus.OK else None
         scan = net.scan(t)
-        stage[t.ticket_id] = (rec, validated, scan, decide(validated, scan))
+        stage[t.ticket_id] = (rec, validated, scan, decide(validated, scan, t, config))
 
     # Related tickets: candidates are deterministic; the judge only labels them.
     extends = {tid: bool(v and (v.has("references_prior_contact") or v.has("ongoing")))
