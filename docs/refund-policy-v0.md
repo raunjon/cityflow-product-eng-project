@@ -2,7 +2,7 @@
 
 > **This policy is assumed, not Cityflo's.** Cityflo supplied no refund policy. Every threshold, clause and precedence rule below is a prototype assumption, decided by the user and documented so it can be replaced. Replacing the policy must require changing **only** the versioned policy configuration, never the core application logic.
 
-**Status:** **final for the MVP** (closed 2026-12-10). Implemented in `cityflo_triage/refunds/`, parameters in `config/refund_policy.json`. **Version:** `refund-policy/v0-assumed`.
+**Status:** **final for the MVP** (closed 2026-12-10). Implemented in `cityflo_triage/refunds/`, parameters in `config/refund_policy.json`. **Version:** `refund-policy/v0.1-assumed` (2026-12-11): v0 plus `PAYMENT_NOT_CONFIRMED` routed to finance (F3), approved after the baseline evaluation, extracted with prompt `claims/v2`. The baseline evaluation (tag `eval-baseline-v1`) measured v0.
 
 **Scope:** the refund lane is **secondary** to safety-first triage, and capped at about **25% of total implementation time**. The policy is deliberately extremely narrow and conservative **with automation** (not with money). It reduces agent investigation time; recommendations are a bonus for clearly supported cases.
 
@@ -57,7 +57,8 @@ Every outcome records the policy version and the clause. Changing the policy nev
 | `NO_PICKUP` | `actual_pickup`, `boarding_scan` | service failure (retrospective) | none (always human) |
 | `OVERCROWDING` / in-trip condition | `occupancy_pct` (where relevant) | service failure (retrospective) | none |
 | `DOUBLE_CHARGE`, `OVERCHARGE`, `REFUND_NOT_RECEIVED` | ledger fields only; no payment data exists | payment dispute | none (finance) |
-| anything else | none | n/a | none |
+| `PAYMENT_NOT_CONFIRMED` (v0.1, F3) | none here: money debited from the rider's account but the payment, booking or pass not shown as paid. Payment reconciliation, not a service refund | payment dispute | none (finance) |
+| anything else (`OTHER`) | none | n/a | none (human verification, with the reason "claim is not about a trip") |
 
 ### 4.2 Eligibility clauses
 
@@ -125,7 +126,7 @@ Each claim gets exactly **one** refund outcome. The first match in this order wi
 
 | # | Outcome | Triggered by |
 |---|---|---|
-| 1 | `ROUTE_TO_FINANCE(reason)` | a payment-dispute claim type (double charge, overcharge, refund not received), **or** an identifiable ledger defect (`approved` with amount 0). Finance routing takes precedence over general verification (G1) |
+| 1 | `ROUTE_TO_FINANCE(reason)` | **only** these explicit conditions: a claim type in `payment_claim_types` (double charge, overcharge, refund not received, payment not confirmed (v0.1)), **or** an identifiable ledger defect (`approved` with amount 0). A triage `billing_dispute` alone never routes to finance: a service-failure claim on a billing-dispute ticket is assessed like any other (user, 2026-12-11). Finance routing takes precedence over general verification (G1) |
 | 2 | `NEEDS_HUMAN_VERIFICATION(reason)` | an ambiguous or unextractable claim; a failed precondition (no booking match, rider mismatch, fare above cap, outside claim window); ledger `approved` > 0 or `rejected`; verification `EVIDENCE_UNRELIABLE` (including blank fields and `TICKET_PREDATES_TRIP`); a verified exceptional circumstance (§8) |
 | 3 | `RECORDS_CONTRADICT_CLAIM` | reliable evidence contradicts the claim; any other failure found is attached. **Never a rejection** |
 | 4 | `OUT_OF_POLICY_SCOPE` | the claim type has no v0 clause (e.g. overcrowding); evidence and verification result are still shown |

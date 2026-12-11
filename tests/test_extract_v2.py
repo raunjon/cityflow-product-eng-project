@@ -160,6 +160,8 @@ def test_pipeline_replays_the_frozen_baseline_by_version(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline, "load_dotenv", lambda *a, **k: None)
     with pytest.raises(ValueError):
         run(Mode.LIVE, data, tmp_path / "runs", extract_version="extract/v1")
-    res = run(Mode.REPLAY, data, tmp_path / "runs", extract_version="extract/v1")
+    with pytest.raises(ValueError):
+        run(Mode.LIVE, data, tmp_path / "runs", claims_version="claims/v1")
+    res = run(Mode.REPLAY, data, tmp_path / "runs", extract_version="extract/v1", claims_version="claims/v1")
     started = json.loads((tmp_path / "runs" / "audit" / f"{res.run_id}.jsonl").read_text().splitlines()[0])
-    assert started["payload"]["prompt_versions"]["extract"] == "extract/v1"
+    assert started["payload"]["prompt_versions"] == {"extract": "extract/v1", "claims": "claims/v1"}

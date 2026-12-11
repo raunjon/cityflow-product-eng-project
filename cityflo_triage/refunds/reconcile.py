@@ -271,6 +271,9 @@ def assess_claim(ticket: Ticket, claim: Claim | None, cs: ClaimSet, ev: Evidence
     if claim is None or cs.ambiguous:
         return out(Outcome.NEEDS_HUMAN_VERIFICATION, "ambiguous or unextractable claim: " + "; ".join(cs.problems))
     if not ev.rows:
+        if ctype is not None and ctype.value not in p.retrospective_claim_types:
+            return out(Outcome.NEEDS_HUMAN_VERIFICATION,
+                       f"claim is not about a trip ({ctype.value}): no trip record can verify it")
         return out(Outcome.NEEDS_HUMAN_VERIFICATION,
                    "no trip row for booking" if ev.booking_ref else "no booking reference (rider-only trips never used)")
     if ev.rider_mismatch:

@@ -1,11 +1,25 @@
 {
-  "version": "refund-policy/v0-assumed",
-  "note": "ASSUMED policy, not Cityflo's (docs/refund-policy-v0.md). Replace this file to change policy; core logic reads only these values.",
+  "version": "refund-policy/v0.1-assumed",
+  "note": "ASSUMED policy, not Cityflo's (docs/refund-policy-v0.md). Replace this file to change policy; core logic reads only these values. v0.1 (F3): PAYMENT_NOT_CONFIRMED (debited, not shown as paid) is a payment claim type routed to finance; finance routing is only by these claim types or a ledger defect, never by a billing dispute alone.",
   "late_pickup_min": 15,
   "early_departure_min": 2,
   "single_fare_cap_inr": 500,
   "claim_window_days": null,
-  "eligible_clauses": ["LATE_PICKUP", "EARLY_DEPARTURE"],
-  "payment_claim_types": ["DOUBLE_CHARGE", "OVERCHARGE", "REFUND_NOT_RECEIVED"],
-  "retrospective_claim_types": ["LATE_PICKUP", "EARLY_DEPARTURE", "NO_PICKUP", "OVERCROWDING", "IN_TRIP_CONDITION"]
+  "eligible_clauses": [
+    "LATE_PICKUP",
+    "EARLY_DEPARTURE"
+  ],
+  "payment_claim_types": [
+    "DOUBLE_CHARGE",
+    "OVERCHARGE",
+    "REFUND_NOT_RECEIVED",
+    "PAYMENT_NOT_CONFIRMED"
+  ],
+  "retrospective_claim_types": [
+    "LATE_PICKUP",
+    "EARLY_DEPARTURE",
+    "NO_PICKUP",
+    "OVERCROWDING",
+    "IN_TRIP_CONDITION"
+  ]
 }

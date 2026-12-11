@@ -173,7 +173,7 @@ def test_refund_decision_is_recorded_with_the_system_outcome(tmp_path):
     rec = w.decide_refund("TCK-S-1", "agent.a", "approve", "rider confirmed by phone", 200)
     p = rec["payload"]
     assert p["above_fare"] and p["system_outcomes"] == ["NEEDS_HUMAN_VERIFICATION"]  # offline: no claim extracted
-    assert p["policy_version"] == "refund-policy/v0-assumed"
+    assert p["policy_version"] == "refund-policy/v0.1-assumed"
     assert w.state("TCK-S-1").refund_decisions[0].payload["decision"] == "approve"
 
 

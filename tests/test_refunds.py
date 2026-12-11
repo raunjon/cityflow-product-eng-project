@@ -67,7 +67,7 @@ def late_script(tid="TCK-T-1", amount="Rs 150"):
 def test_recommend_approve_when_late_and_amount_within_fare():
     (o,) = run(late_ticket(), [trip(late_min=20)], late_script())
     assert o.outcome is Outcome.RECOMMEND_APPROVE and o.amount_inr == 150 and o.clause == "LATE_PICKUP"
-    assert o.policy_version == "refund-policy/v0-assumed"
+    assert o.policy_version == "refund-policy/v0.1-assumed"
 
 
 def test_s13_boundaries_are_inclusive():

@@ -37,7 +37,7 @@ def test_offline_run_logs_every_ticket_and_the_run_context(dataset, tmp_path):
     start = recs[0]
     assert start["kind"] == "RUN_STARTED" and start["payload"]["mode"] == "offline"
     assert set(start["payload"]["inputs"]) == {"tickets.jsonl", "trips.csv"}
-    assert start["payload"]["policy_versions"]["refund"] == "refund-policy/v0-assumed"
+    assert start["payload"]["policy_versions"]["refund"] == "refund-policy/v0.1-assumed"
     assessed = [x for x in recs if x["kind"] == "TICKET_ASSESSED"]
     assert [x["ticket_id"] for x in assessed] == ["TCK-S-1", "TCK-S-2"]
     p = assessed[1]["payload"]
@@ -100,6 +100,6 @@ def test_explain_reconstructs_model_rule_refund_and_human_steps(tmp_path):
     log.human_action(EventKind.REFUND_DECIDED, t.ticket_id, "agent.a", decision="approve", reason="matches record")
     text = explain(read_log(log.path), t.ticket_id)
     for needle in ("what the model saw", "rule P2_REFUND_CLAIM", "RECOMMEND_APPROVE ₹150",
-                   "refund-policy/v0-assumed", "agent.a: REFUND_DECIDED"):
+                   "refund-policy/v0.1-assumed", "agent.a: REFUND_DECIDED"):
         assert needle in text, needle
     assert explain(read_log(log.path), "TCK-NOPE").endswith("not in this audit log")
