@@ -4,6 +4,11 @@
   .venv/bin/python eval/evaluate.py                    replay the recorded model outputs, write eval/results/
   .venv/bin/python eval/evaluate.py --baseline <ref>   the git ref the triage code must match (default eval-baseline-v1)
 
+Each evaluated ref replays the recordings of its own prompt versions (PROFILES below): the baseline
+reads the frozen extract/v1 + claims/v1 files in runs/, the post-evaluation fixes read
+runs/recordings/extract-v2/ and claims-v2/. To reproduce the baseline numbers exactly, run this script
+from a checkout whose triage code equals eval-baseline-v1 (e.g. a6badf7, the merge of the baseline PR).
+
 What it does:
   1. Checks the preconditions: the triage code, config and policies are identical to the baseline
      tag; the labels file is byte-identical to the commit that added the labels; the working tree
@@ -33,6 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from cityflo_triage.extraction import SAFETY_FACTS, ExtractionStatus  # noqa: E402
+from cityflo_triage import recordings  # noqa: E402
 from cityflo_triage.pipeline import RUNS, Mode, run  # noqa: E402
 from cityflo_triage.refunds import verified_fare  # noqa: E402
 from cityflo_triage.related import Relationship  # noqa: E402
@@ -40,7 +46,8 @@ from cityflo_triage.related import Relationship  # noqa: E402
 LABELS = ROOT / "eval" / "labels" / "supplied-tickets.csv"
 LABELS_COMMIT = "e4b5a01"  # "Ground-truth labels for the 23 supplied tickets (labelled by hand)"
 FROZEN_PATHS = ("cityflo_triage", "config", "docs/triage-policy-v0.md", "docs/refund-policy-v0.md")
-RECORDINGS = ("extractions.jsonl", "judgements.jsonl", "claims.jsonl")
+# The prompt versions whose recordings each evaluated ref replays.
+PROFILES = {"eval-baseline-v1": ("extract/v1", "claims/v1"), "eval-fixes-v1": ("extract/v2", "claims/v2")}
 CLASSES = ("P1", "P2", "P3")
 # Two label values are outside the label sheet's own intent vocabulary. They are compared through
 # this explicit mapping and reported; the labels file is not edited.
@@ -62,7 +69,7 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def preconditions(baseline: str) -> dict:
+def preconditions(baseline: str, extract: str, claims: str) -> dict:
     problems = []
     if git("status", "--porcelain", "--", ".", ":!eval/results"):  # this script's own output excepted
         problems.append("working tree has uncommitted changes")
@@ -81,8 +88,9 @@ def preconditions(baseline: str) -> dict:
                    "changed_since": git("log", "--format=%h", f"{LABELS_COMMIT}..HEAD", "--",
                                         str(LABELS.relative_to(ROOT))).split()},
         "first_implementation_commit": dict(zip(("commit", "at"), first_code.split())),
-        "recordings": {name: {"sha256": sha256(RUNS / name), "records": sum(1 for _ in open(RUNS / name))}
-                       for name in RECORDINGS if (RUNS / name).exists()},
+        "prompt_versions": {"extract": extract, "claims": claims},
+        "recordings": {str(p.relative_to(RUNS)): {"sha256": sha256(p), "records": sum(1 for _ in open(p))}
+                       for p in recordings.paths(RUNS, extract=extract, claims=claims).values() if p.exists()},
     }
 
 
@@ -125,6 +133,7 @@ def system_view(o, refund) -> dict:
         "manipulation_attempt": o.manipulation_flagged,
         "intent": v.intent.value if v and v.intent else None,
         "references_prior_contact": bool(v and v.has("references_prior_contact")),
+        "recurring_issue": bool(v and v.has("recurring_issue")),  # extract/v2 only; no label (F6)
         "incident_id": o.incident_id,
         "links": [{"earlier": c.earlier, "later": c.later, "relationship": j.relationship.value,
                    "judged_by": j.judged_by, "basis": j.basis} for c, j in o.links],
@@ -169,11 +178,15 @@ def compare(tid: str, label: dict, sysv: dict) -> list[dict]:
 
 
 def evaluate(baseline: str) -> dict:
-    pre = preconditions(baseline)
+    if baseline not in PROFILES:
+        sys.exit(f"no prompt-version profile for {baseline}; known: {sorted(PROFILES)}")
+    extract, claims = PROFILES[baseline]
+    pre = preconditions(baseline, extract, claims)
     if pre["problems"]:
         sys.exit("Refusing to evaluate: " + "; ".join(pre["problems"]))
     labels = load_labels()
-    result = run(Mode.REPLAY)  # writes runs/audit/<run_id>.jsonl, the saved record of this evaluation run
+    # writes runs/audit/<run_id>.jsonl, the saved record of this evaluation run
+    result = run(Mode.REPLAY, extract_version=extract, claims_version=claims)
     started = json.loads(result.audit_path.read_text(encoding="utf-8").splitlines()[0])["payload"]
     by_id = {o.ticket.ticket_id: o for o in result.triage}
     missing = sorted(set(labels) ^ set(by_id))
@@ -245,8 +258,13 @@ def evaluate(baseline: str) -> dict:
             "recommended_amount_within_verified_fare": all(
                 x["amount_inr"] is None or (r["verified_fare"] is not None and x["amount_inr"] <= r["verified_fare"])
                 for x in r["outcomes"] if x["outcome"] == "RECOMMEND_APPROVE"),
+            # The baseline's check, kept unchanged so the two evaluations compare like for like.
             "payment_dispute_routed_to_finance": (not t["system"]["billing_dispute"])
             or any(x == "ROUTE_TO_FINANCE" for x in outs),
+            # Refund policy v0.1 §7 #1: a payment claim type always goes to finance.
+            "payment_claim_type_routed_to_finance": all(
+                x["outcome"] == "ROUTE_TO_FINANCE" for x in r["outcomes"]
+                if x["claim"] in ("DOUBLE_CHARGE", "OVERCHARGE", "REFUND_NOT_RECEIVED", "PAYMENT_NOT_CONFIRMED")),
         }
         refunds[tid] = {"outcomes": r["outcomes"], "claims_status": r["claims_status"],
                         "policy_example": POLICY_EXAMPLES.get(tid),
@@ -312,7 +330,9 @@ def tables(r: dict) -> str:
     p = r["priority"]
     out = ["# Evaluation tables (generated by eval/evaluate.py)", "",
            f"Run `{r['provenance']['run_id']}` · baseline `{r['provenance']['baseline_ref']}` "
-           f"({r['provenance']['baseline_commit'][:7]}) · labels {r['provenance']['labels']['commit']}", "",
+           f"({r['provenance']['baseline_commit'][:7]}) · prompts "
+           f"{r['provenance'].get('prompt_versions', {'extract': 'extract/v1', 'claims': 'claims/v1'})} · labels "
+           f"{r['provenance']['labels']['commit']}", "",
            "## Priority confusion matrix (rows: label, columns: system)", "",
            "| label \\ system | P1 | P2 | P3 | UNASSESSED |", "|---|---|---|---|---|"]
     for e, row in p["confusion_matrix"].items():
