@@ -373,7 +373,9 @@ def assessment_payload(o, refund=None) -> dict:
             "complete": v.complete, "problems": v.problems, "intent": v.intent, "intent_quote": v.intent_quote,
             "facts": {k: f for k, f in v.facts.items() if f.present},  # absent facts omitted for brevity
             "manipulation_spans": v.manipulation_spans, "excluded_by_manipulation": v.excluded_by_manipulation,
-            "booking_date_reference": v.booking_date_reference, "knowledge_topic": v.knowledge_topic},
+            "journey_date_reference": v.journey_date_reference,
+            "booking_date_reference": v.booking_date_reference,  # same value; name kept for older readers
+            "knowledge_topic": v.knowledge_topic},
         "safety_net": {"version": o.net.version, "hits": o.net.hits},
         "priority": {"own": o.own, "final": o.final, "incident_id": o.incident_id},
         "related": [{"candidate": c, "judgement": j} for c, j in o.links],
