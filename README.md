@@ -373,7 +373,9 @@ Then open http://localhost:8000 and enter a name. Only one server may write to a
 
 **Re-running the evaluation:**
 - **Commands:**
-  - `.venv/bin/python eval/evaluate.py --baseline eval-baseline-v1` (or `eval-fixes-v1`) replays the recordings for that profile and rewrites `eval/results/<profile>/results.json` and `tables.md`.
+  - `.venv/bin/python eval/evaluate.py --baseline <profile>` replays that profile's recordings and rewrites `eval/results/<profile>/results.json` and `tables.md`.
+    - **`eval-fixes-v1`:** run on `master`.
+    - **`eval-baseline-v1`:** run at `a6badf7` (`git checkout a6badf7`), the commit where the baseline evaluation was merged. The script refuses to evaluate a profile whose triage code, configuration or policies differ from its tag, and they have changed since the baseline.
   - `.venv/bin/python eval/compare.py eval-baseline-v1 eval-fixes-v1` rewrites `eval/results/eval-fixes-v1/comparison.md` from those two results.
 - **What it needs:** a clean working tree (the script refuses to run with uncommitted changes) and the exact recordings, whose hashes are listed under `provenance` in each `results.json`.
 - **Without the recordings it doesn't run:** it currently stops with an error when it reaches a refund outcome that has no extracted claim. This is a known defect in the evaluation script, and this documentation change doesn't fix it.
