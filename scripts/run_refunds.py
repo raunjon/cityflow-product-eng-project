@@ -17,11 +17,13 @@ sys.path.insert(0, str(ROOT))
 from cityflo_triage.claude_client import ReplayExtractor, ReplayJudge, load_dotenv  # noqa: E402
 from cityflo_triage.ingest import load_dataset  # noqa: E402
 from cityflo_triage.refunds import reconcile_all  # noqa: E402
+from cityflo_triage import recordings  # noqa: E402
 from cityflo_triage.refunds.claims import (ClaudeClaimExtractor, RecordingClaimExtractor,  # noqa: E402
                                            ReplayClaimExtractor)
 from cityflo_triage.triage import triage_all  # noqa: E402
 
-CLAIMS = ROOT / "runs" / "claims.jsonl"
+REC = recordings.paths(ROOT / "runs")  # by prompt version; baseline files are frozen
+CLAIMS = REC["claims"]
 
 
 def main() -> int:
@@ -35,13 +37,11 @@ def main() -> int:
         print("ANTHROPIC_API_KEY is not set (shell or .env); refusing --live.", file=sys.stderr)
         return 2
     data = load_dataset(ROOT / "bundle" / "data")
-    triage = triage_all(data.tickets, ReplayExtractor(ROOT / "runs" / "extractions.jsonl"),
-                        judge=ReplayJudge(ROOT / "runs" / "judgements.jsonl"))
+    triage = triage_all(data.tickets, ReplayExtractor(REC["extractions"]), judge=ReplayJudge(REC["judgements"]))
     items = [(o.ticket, o.validated.intent if o.validated else None,
               bool(o.validated and o.validated.has("billing_dispute"))) for o in triage]
     if args.live:
-        if CLAIMS.exists():
-            CLAIMS.rename(CLAIMS.with_suffix(".previous.jsonl"))
+        recordings.prepare_live(REC, only=("claims",))
         extractor = RecordingClaimExtractor(ClaudeClaimExtractor(), CLAIMS)
     else:
         extractor = ReplayClaimExtractor(CLAIMS)

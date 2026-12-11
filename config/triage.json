@@ -1,0 +1,6 @@
+{
+  "version": "triage-config/v1",
+  "note": "triage-policy v0.1 §3 (F4, approved by the maintainer): a lost item is P2 when the journey is within lost_item_recent_days before the day the rider sent the ticket, unknown or ambiguous, or after it (flagged JOURNEY_DATE_INCONSISTENT); P3 only when known to be older. Days are calendar days in the timezone below.",
+  "lost_item_recent_days": 1,
+  "timezone": "Asia/Kolkata"
+}

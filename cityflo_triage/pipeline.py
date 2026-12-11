@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from enum import StrEnum
 from pathlib import Path
 
+from . import recordings
 from .audit import AuditLog, EventKind, assessment_payload, git_revision, sha256_file
 from .claude_client import (MODEL, ClaudeExtractor, ClaudeRelationshipJudge, RecordingExtractor, RecordingJudge,
                             ReplayExtractor, ReplayJudge, load_dotenv)
@@ -26,7 +27,7 @@ from .triage import TriageOutcome, triage_all
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNS = ROOT / "runs"
-TRIAGE_POLICY_VERSION = "triage-policy/v0"
+TRIAGE_POLICY_VERSION = "triage-policy/v0.1"
 
 
 class Mode(StrEnum):
@@ -49,12 +50,9 @@ def run(mode: Mode = Mode.REPLAY, data_dir: Path = ROOT / "bundle" / "data", run
     load_dotenv(ROOT / ".env")
     if mode is Mode.LIVE and not os.environ.get("ANTHROPIC_API_KEY"):
         raise RuntimeError("ANTHROPIC_API_KEY is not set (shell or .env)")
-    rec = {"extractions": runs_dir / "extractions.jsonl", "judgements": runs_dir / "judgements.jsonl",
-           "claims": runs_dir / "claims.jsonl"}
+    rec = recordings.paths(runs_dir)
     if mode is Mode.LIVE:
-        for f in rec.values():
-            if f.exists():
-                f.rename(f.with_suffix(".previous.jsonl"))
+        recordings.prepare_live(rec)
         extractor = RecordingExtractor(ClaudeExtractor(), rec["extractions"])
         judge = RecordingJudge(ClaudeRelationshipJudge(), rec["judgements"])
         claims = RecordingClaimExtractor(ClaudeClaimExtractor(), rec["claims"])

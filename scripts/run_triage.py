@@ -22,12 +22,13 @@ sys.path.insert(0, str(ROOT))
 from cityflo_triage.claude_client import (ClaudeExtractor, ClaudeRelationshipJudge, RecordingExtractor,  # noqa: E402
                                           RecordingJudge, ReplayExtractor, ReplayJudge, load_dotenv)
 from cityflo_triage.extraction import UnavailableExtractor  # noqa: E402
+from cityflo_triage import recordings  # noqa: E402
 from cityflo_triage.ingest import load_dataset  # noqa: E402
 from cityflo_triage.related import UncertainJudge  # noqa: E402
 from cityflo_triage.triage import triage_all  # noqa: E402
 
-RECORD = ROOT / "runs" / "extractions.jsonl"
-JUDGEMENTS = ROOT / "runs" / "judgements.jsonl"
+REC = recordings.paths(ROOT / "runs")  # by prompt version; baseline files are frozen
+RECORD, JUDGEMENTS = REC["extractions"], REC["judgements"]
 
 
 def main() -> int:
@@ -49,16 +50,13 @@ def main() -> int:
         print("--judge-live needs --replay", file=sys.stderr)
         return 2
     if args.live:
-        for f in (RECORD, JUDGEMENTS):
-            if f.exists():
-                f.rename(f.with_suffix(".previous.jsonl"))
+        recordings.prepare_live(REC, only=("extractions", "judgements"))
         extractor = RecordingExtractor(ClaudeExtractor(), RECORD)
         judge = RecordingJudge(ClaudeRelationshipJudge(), JUDGEMENTS)
     elif args.replay:
         extractor = ReplayExtractor(RECORD)
         if args.judge_live:
-            if JUDGEMENTS.exists():
-                JUDGEMENTS.rename(JUDGEMENTS.with_suffix(".previous.jsonl"))
+            recordings.prepare_live(REC, only=("judgements",))
             judge = RecordingJudge(ClaudeRelationshipJudge(), JUDGEMENTS)
         else:
             judge = ReplayJudge(JUDGEMENTS)

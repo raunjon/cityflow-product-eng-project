@@ -1,6 +1,6 @@
 # Triage policy, v0
 
-**Status:** **final for the MVP**: decided by the user, 2026-12-10, including gaps T1–T7 and automation decisions D1–D6. Implemented in `cityflo_triage/`. **Version:** `triage-policy/v0`.
+**Status:** **final for the MVP**: decided by the user, 2026-12-10, including gaps T1–T7 and automation decisions D1–D6. Implemented in `cityflo_triage/`. **Version:** `triage-policy/v0.1` (2026-12-11): v0 plus the lost-item rule (F4, §3.1), approved after the baseline evaluation. The baseline evaluation (tag `eval-baseline-v1`) measured v0.
 
 **Objective:** critical incidents get timely human attention (primary); less effort assessing tickets (secondary). Refunds follow `refund-policy-v0.md`, which is assessed **independently** of triage.
 
@@ -50,7 +50,7 @@ Every ticket gets exactly one priority, assigned **before and independently of**
 |---|---|---|
 | **P1: Immediate human** | any of `minor_involved`, `unwanted_contact_or_harassment`, `physical_danger_or_injury`, `staff_misconduct`, `personal_data_misuse`, `payment_fraud`, **or** a safety-net hit (§5), **or** a member of a P1 incident (§6) | alert immediately; acknowledgement target 2 min; **re-alert at 2 min, escalate to the support lead at 5 min** |
 | **UNASSESSED** | model failed, timed out, returned invalid output, or a quote failed validation **and** there was no safety-net hit | shown next to P1, handled as possible P1. Outage alerts are **consolidated** ("N tickets unassessed since HH:MM"), not one per ticket. **No automated response, ever.** Counted separately from the 10:1 ratio |
-| **P2: Human, money or time-sensitive** | `billing_dispute`; `intent = refund_claim`; **or** `intent = where_is_my_bus` (T5) | human queue unless answered automatically; refund reconciliation attached where relevant |
+| **P2: Human, money or time-sensitive** | `billing_dispute`; `intent = refund_claim`; `intent = where_is_my_bus` (T5); **or** `intent = lost_item` unless the journey is known to be older than the recovery window (§3.1, v0.1) | human queue unless answered automatically; refund reconciliation attached where relevant |
 | **P3: Human, routine** | everything not above | human queue unless answered automatically |
 
 Trip records are shown on P1 tickets as **context only** and never lower them.
@@ -147,6 +147,21 @@ This **narrowly supersedes** the turn-11 rule that rider replies stay with human
 
 - **False escalation** = a P1 that a human downgrades, with a reason code (e.g. `no_safety_issue`, `duplicate`, `misread`).
 - The ratio of false to true P1s is reported daily. Above **10:1** the system **surfaces a capacity alert**. Rules are **never** loosened automatically.
+### 3.1 Lost items (v0.1, F4)
+
+The chance of recovering a lost item falls with time: the bus finishes its route and is cleaned. So a recent report is time-sensitive (user, 2026-12-11). The justification is the declining recovery opportunity, not the evaluation label.
+
+| Journey date, relative to the day the rider sent the ticket (IST) | Priority | Rule id |
+|---|---|---|
+| same day, or up to `lost_item_recent_days` before (default **1**, in `config/triage.json`) | **P2** | `P2_LOST_ITEM_RECENT` |
+| missing or ambiguous ("last week", unparseable) | **P2**, "treated as recent" | `P2_LOST_ITEM_DATE_UNKNOWN` |
+| after the day it was sent | **P2**, flagged `JOURNEY_DATE_INCONSISTENT` (a reporting or extraction error, never read as an old report) | `P2_LOST_ITEM_DATE_INCONSISTENT` |
+| older than the window | **P3** | `P3_LOST_ITEM_OLDER` |
+
+- The model only quotes the rider's date reference ("today", "yesterday", "tomorrow" or an ISO date). Code resolves it against the ticket's send time (ingestion time if absent); the model never computes dates.
+- The rule never lowers a priority: a safety fact, safety-net hit or P1 incident still makes the ticket P1.
+- Lost items sit in P2's second subgroup (§4), with money tickets, not with live journey enquiries. **[agent]** Not separately decided; revisit if recovery depends on minutes rather than hours.
+
 - **Both rev. C instructions are rejected.** (a) Channel is not an input to priority. (b) No "rate us 5 stars" line on any response.
 - Prompt-injection flags are logged and shown to the agent, but never on their own move a ticket to P1.
 
