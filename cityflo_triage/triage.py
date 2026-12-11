@@ -63,12 +63,12 @@ def triage_all(tickets: list[Ticket], extractor: Extractor, judge: RelationshipJ
     stage: dict[str, tuple] = {}
     for t in tickets:
         rec = extractor.extract(t)
-        validated = validate(t, rec.parsed) if rec.status is ExtractionStatus.OK else None
+        validated = validate(t, rec.parsed, rec.prompt_version) if rec.status is ExtractionStatus.OK else None
         scan = net.scan(t)
         stage[t.ticket_id] = (rec, validated, scan, decide(validated, scan, t, config))
 
     # Related tickets: candidates are deterministic; the judge only labels them.
-    extends = {tid: bool(v and (v.has("references_prior_contact") or v.has("ongoing")))
+    extends = {tid: bool(v and (v.has("references_prior_contact") or v.has("recurring_issue") or v.has("ongoing")))
                for tid, (_, v, _, _) in stage.items()}
     by_id = {t.ticket_id: t for t in tickets}
     judged = [(c, judge.judge(by_id[c.earlier], by_id[c.later])) for c in find_candidates(tickets, extends)]

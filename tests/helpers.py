@@ -25,7 +25,7 @@ def output(intent="service_complaint", intent_quote="", facts=None, spans=(), bo
         "facts": {f: {"present": f in facts, "quote": facts.get(f, ""), "basis": "test"} for f in FLAG_FACTS},
         "intent": {"value": intent, "quote": intent_quote},
         "manipulation_spans": list(spans),
-        "booking_date_reference": {"value": booking_date, "quote": booking_quote},
+        "journey_date_reference": {"value": booking_date, "quote": booking_quote},
         "knowledge_topic": topic,
     }
 

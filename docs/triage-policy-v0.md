@@ -1,6 +1,6 @@
 # Triage policy, v0
 
-**Status:** **final for the MVP**: decided by the user, 2026-12-10, including gaps T1–T7 and automation decisions D1–D6. Implemented in `cityflo_triage/`. **Version:** `triage-policy/v0.1` (2026-12-11): v0 plus the lost-item rule (F4, §3.1), approved after the baseline evaluation. The baseline evaluation (tag `eval-baseline-v1`) measured v0.
+**Status:** **final for the MVP**: decided by the user, 2026-12-10, including gaps T1–T7 and automation decisions D1–D6. Implemented in `cityflo_triage/`. **Version:** `triage-policy/v0.1` (2026-12-11): v0 plus, approved after the baseline evaluation, the lost-item rule (F4, §3.1), a wider `ongoing` (F5) and `recurring_issue` split from `references_prior_contact` (F6), extracted with prompt `extract/v2`. The baseline evaluation (tag `eval-baseline-v1`) measured v0.
 
 **Objective:** critical incidents get timely human attention (primary); less effort assessing tickets (secondary). Refunds follow `refund-policy-v0.md`, which is assessed **independently** of triage.
 
@@ -33,12 +33,13 @@ Each fact is `present: bool`, `quote: string` (verified as a substring of the ti
 | `personal_data_misuse` | someone holding or using the rider's personal details without consent |
 | `payment_fraud` | the rider **reports experiencing or suspecting** an unauthorised transaction, phishing, impersonation of Cityflo, or account takeover (T1). Fraud-like text that the rider does not present as something they experienced is **not** this fact |
 | `billing_dispute` | wrong, duplicate or pending charge with no sign of unauthorised activity |
-| `ongoing` | the situation is still happening or is a recurring pattern likely to repeat |
-| `references_prior_contact` | the ticket refers to an earlier complaint, contact or recurring incident (T3) |
+| `ongoing` (v0.1, F5) | the situation is still happening, **or** the rider (or someone they are responsible for) has recurring exposure to the same risk, such as a routine journey on which it could happen again, even if this incident is over |
+| `references_prior_contact` (v0.1, F6) | the rider says they have contacted Cityflo support before about this matter (T3) |
+| `recurring_issue` (v0.1, F6) | the rider says the underlying problem has happened before ("again", "keeps happening"), whether or not they reported it (T3) |
 | `manipulation_attempt` | text addressed to the system rather than to support: instructions, fake system or internal notes, demands to change priority or approve |
 | `mixed_request` [agent, implements §7.2 gate 3] | a complaint or second request alongside the main intent |
 | `disputes_app_information` [agent, implements D2] | the rider says what the app shows is wrong |
-| `booking_date_reference` [agent, implements §7.3] | the day the rider asks about: `today` / `tomorrow` / an explicit date, with a quote; resolved deterministically against `created_at` |
+| `journey_date_reference` (v0.1; `booking_date_reference` in `extract/v1`) [agent, implements §3.1, §7.3] | the day of the journey or booking the ticket is about, as the rider states it: `today` / `yesterday` / `tomorrow` / an explicit date, with a quote; never computed by the model; resolved deterministically against `created_at`. Booking-status automation reads the same value |
 | `knowledge_topic` [agent, implements §7.3] | the process topic asked about, from a closed list (v0: `pickup_change`) |
 | `intent` (one of a closed list) | `refund_claim`, `service_complaint`, `lost_item`, `where_is_my_bus`, `booking_status_query`, `pickup_change_process_question` (asks how to change), `pickup_change_request` (asks us to change it), `account_query`, `positive_feedback`, `other` |
 
@@ -79,7 +80,7 @@ Trip records are shown on P1 tickets as **context only** and never lower them.
 ## 6. Related tickets and incidents
 
 1. **Candidates (deterministic):** same `rider_id` or same `booking_ref`, with ingestion times within `RELATED_WINDOW_HOURS` = **72** (configurable) (T3).
-   - **Extension:** if a ticket has `references_prior_contact` or `ongoing`, earlier tickets from the same rider or booking are candidates **regardless of age**. Harassment and other recurring incidents can span weeks.
+   - **Extension:** if a ticket has `references_prior_contact`, `recurring_issue` or `ongoing`, earlier tickets from the same rider or booking are candidates **regardless of age**. Harassment and other recurring incidents can span weeks.
    - If such a ticket refers to earlier contact that cannot be found, that is **shown** ("references earlier contact: none found").
 2. **Relationship (LLM):** for each candidate pair: `same_incident` / `separate_incident` / `uncertain`, with quotes.
 3. **Grouping:**
@@ -171,7 +172,7 @@ The chance of recovering a lost item falls with time: the bus finishes its route
 |---|---|---|
 | T1 | Fraud described by the rider vs fraud-like text in the ticket | Option A. `payment_fraud` only when the rider reports suspected fraud; manipulation text is flagged only. The safety net covers phishing and impersonation phrases as a backstop |
 | T2 | Injected text as evidence for safety facts | Option A. Instructions aimed at the system cannot establish facts; genuine disclosures alongside them are still assessed; the net scans the entire ticket |
-| T3 | Window for related tickets | 72 h, configurable; extended for explicit references to earlier contact or recurring incidents |
+| T3 | Window for related tickets | 72 h, configurable; extended for explicit references to earlier contact or recurring incidents (v0.1: two separate facts, F6) |
 | T4 | Model failure | Option A. Separate UNASSESSED lane; consolidated outage alerts; no automated responses |
 | T5 | Automated responses | Modified A, **extended by D2**: where's-my-bus stays **P2**; approved-answer *content* is still deferred, but the knowledge-base interface now exists |
 | D1 | AUTO lane vs separate automation | Separate priority from automation eligibility; AUTO lane removed |

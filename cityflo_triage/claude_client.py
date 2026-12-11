@@ -152,7 +152,8 @@ class ReplayExtractor:
 
     model = "replay"
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, version: str = PROMPT_VERSION):
+        self.version = version  # only readings made with this prompt version are reused
         self.records: dict[str, dict] = {}
         if path.exists():
             for line in path.read_text(encoding="utf-8").splitlines():
@@ -163,10 +164,10 @@ class ReplayExtractor:
     def extract(self, ticket: Ticket) -> ExtractionRecord:
         o = self.records.get(ticket.ticket_id)
         if o is None:
-            return ExtractionRecord(ticket.ticket_id, ExtractionStatus.FAILED, "replay", PROMPT_VERSION,
+            return ExtractionRecord(ticket.ticket_id, ExtractionStatus.FAILED, "replay", self.version,
                                     error="no recorded extraction", replayed=True)
-        if o.get("ticket_fingerprint") != fingerprint(ticket) or o.get("prompt_version") != PROMPT_VERSION:
-            return ExtractionRecord(ticket.ticket_id, ExtractionStatus.FAILED, o.get("model", "?"), PROMPT_VERSION,
+        if o.get("ticket_fingerprint") != fingerprint(ticket) or o.get("prompt_version") != self.version:
+            return ExtractionRecord(ticket.ticket_id, ExtractionStatus.FAILED, o.get("model", "?"), self.version,
                                     error="recorded extraction is for different ticket text or prompt", replayed=True)
         return ExtractionRecord(ticket.ticket_id, ExtractionStatus(o["status"]), o["model"], o["prompt_version"],
                                 raw_output=o.get("raw_output"), parsed=o.get("parsed"), error=o.get("error"),

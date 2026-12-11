@@ -10,7 +10,7 @@
 {% macro link(l, kind) -%}
 <li class="link link-{{ kind }}">
   <span class="link-kind">{{ "Same incident" if kind == "same" else ("Possible link — uncertain, kept separate" if kind == "uncertain" else "Judged separate") }}</span>
-  <a href="/tickets/{{ l.other }}">{{ l.other }}</a> ({{ l.other_is }}; same {{ l.matched_on }}{% if l.window_extended %}; received {{ l.hours_apart }} h apart, beyond the 72 h window, because the later ticket refers to earlier contact or an ongoing problem{% endif %})
+  <a href="/tickets/{{ l.other }}">{{ l.other }}</a> ({{ l.other_is }}; same {{ l.matched_on }}{% if l.window_extended %}; received {{ l.hours_apart }} h apart, beyond the 72 h window, because the later ticket refers to earlier contact, a repeated problem or an ongoing risk{% endif %})
   <div class="meta">{{ l.basis }}{% if l.judged_by %} · judged by {{ l.judged_by }}{% endif %}</div>
   {% if l.quote_this %}<div>This ticket: <q class="rider-text">{{ l.quote_this }}</q></div>{% endif %}
   {% if l.quote_other %}<div>{{ l.other }}: <q class="rider-text">{{ l.quote_other }}</q></div>{% endif %}

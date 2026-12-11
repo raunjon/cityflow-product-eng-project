@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 
 from cityflo_triage.claude_client import (ClaudeExtractor, ClaudeRelationshipJudge, RecordingExtractor,  # noqa: E402
                                           RecordingJudge, ReplayExtractor, ReplayJudge, load_dotenv)
-from cityflo_triage.extraction import UnavailableExtractor  # noqa: E402
+from cityflo_triage.extraction import PROMPT_VERSION, UnavailableExtractor  # noqa: E402
 from cityflo_triage import recordings  # noqa: E402
 from cityflo_triage.ingest import load_dataset  # noqa: E402
 from cityflo_triage.related import UncertainJudge  # noqa: E402
@@ -36,6 +36,8 @@ def main() -> int:
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--live", action="store_true")
     mode.add_argument("--replay", action="store_true")
+    ap.add_argument("--extract-version", default=None,
+                    help="with --replay: which recorded prompt version to read, e.g. extract/v1 (the baseline)")
     ap.add_argument("--judge-live", action="store_true",
                     help="with --replay: re-judge related-ticket pairs live and record them (extractions replayed)")
     args = ap.parse_args()
@@ -54,12 +56,14 @@ def main() -> int:
         extractor = RecordingExtractor(ClaudeExtractor(), RECORD)
         judge = RecordingJudge(ClaudeRelationshipJudge(), JUDGEMENTS)
     elif args.replay:
-        extractor = ReplayExtractor(RECORD)
+        version = args.extract_version or PROMPT_VERSION
+        rec = recordings.paths(ROOT / "runs", extract=version)
+        extractor = ReplayExtractor(rec["extractions"], version)
         if args.judge_live:
-            recordings.prepare_live(REC, only=("judgements",))
-            judge = RecordingJudge(ClaudeRelationshipJudge(), JUDGEMENTS)
+            recordings.prepare_live(rec, only=("judgements",))  # refuses the frozen baseline file
+            judge = RecordingJudge(ClaudeRelationshipJudge(), rec["judgements"])
         else:
-            judge = ReplayJudge(JUDGEMENTS)
+            judge = ReplayJudge(rec["judgements"])
     else:
         extractor = UnavailableExtractor()
 

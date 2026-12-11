@@ -46,18 +46,23 @@ class RunResult:
     audit_path: Path
 
 
-def run(mode: Mode = Mode.REPLAY, data_dir: Path = ROOT / "bundle" / "data", runs_dir: Path = RUNS) -> RunResult:
+def run(mode: Mode = Mode.REPLAY, data_dir: Path = ROOT / "bundle" / "data", runs_dir: Path = RUNS,
+        extract_version: str = PROMPT_VERSION) -> RunResult:
+    """`extract_version` picks which recorded extractions a replay reads (e.g. "extract/v1", the frozen
+    baseline). Live runs always use the current prompt."""
+    if mode is Mode.LIVE and extract_version != PROMPT_VERSION:  # invalid whatever the credentials
+        raise ValueError(f"live runs use the current prompt {PROMPT_VERSION}, not {extract_version}")
     load_dotenv(ROOT / ".env")
     if mode is Mode.LIVE and not os.environ.get("ANTHROPIC_API_KEY"):
         raise RuntimeError("ANTHROPIC_API_KEY is not set (shell or .env)")
-    rec = recordings.paths(runs_dir)
+    rec = recordings.paths(runs_dir, extract=extract_version)
     if mode is Mode.LIVE:
         recordings.prepare_live(rec)
         extractor = RecordingExtractor(ClaudeExtractor(), rec["extractions"])
         judge = RecordingJudge(ClaudeRelationshipJudge(), rec["judgements"])
         claims = RecordingClaimExtractor(ClaudeClaimExtractor(), rec["claims"])
     elif mode is Mode.REPLAY:
-        extractor, judge = ReplayExtractor(rec["extractions"]), ReplayJudge(rec["judgements"])
+        extractor, judge = ReplayExtractor(rec["extractions"], extract_version), ReplayJudge(rec["judgements"])
         claims = ReplayClaimExtractor(rec["claims"])
     else:
         extractor, judge, claims = UnavailableExtractor(), UncertainJudge(), UnavailableClaimExtractor()
@@ -68,7 +73,7 @@ def run(mode: Mode = Mode.REPLAY, data_dir: Path = ROOT / "bundle" / "data", run
     data = load_dataset(data_dir)
     audit.append(EventKind.RUN_STARTED, {
         "mode": mode.value, "code_revision": git_revision(ROOT), "model": MODEL,
-        "prompt_versions": {"extract": PROMPT_VERSION, "claims": CLAIM_PROMPT_VERSION},
+        "prompt_versions": {"extract": extract_version, "claims": CLAIM_PROMPT_VERSION},
         "policy_versions": {"triage": TRIAGE_POLICY_VERSION, "refund": policy.version, "safety_net": net.version},
         "inputs": {name: sha256_file(data_dir / name) for name in ("tickets.jsonl", "trips.csv")},
         "ingest_issues": data.issues, "ticket_count": len(data.tickets), "trip_count": len(data.trips),
