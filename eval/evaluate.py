@@ -64,7 +64,7 @@ def sha256(path: Path) -> str:
 
 def preconditions(baseline: str) -> dict:
     problems = []
-    if git("status", "--porcelain"):
+    if git("status", "--porcelain", "--", ".", ":!eval/results"):  # this script's own output excepted
         problems.append("working tree has uncommitted changes")
     if git("diff", "--name-only", baseline, "HEAD", "--", *FROZEN_PATHS):
         problems.append(f"triage code, config or policies differ from {baseline}")
